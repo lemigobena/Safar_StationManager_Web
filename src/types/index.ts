@@ -1,5 +1,12 @@
 export type Language = 'EN' | 'AM' | 'AO';
 
+export interface StationManagerUser {
+  id: string;
+  name: string;
+  station: string;
+  email: string;
+}
+
 export interface OperatorAccount {
   id: string;
   name: string;

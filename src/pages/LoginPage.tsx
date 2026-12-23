@@ -1,34 +1,134 @@
 import { useState, type FormEvent } from 'react';
+import { MOCK_STATION_MANAGER } from '../api/client';
+import { useLanguage } from '../i18n/useLanguage';
+import type { Language } from '../types';
 
-export function LoginPage({ onLogin }: { onLogin: (email: string) => void }) {
-  const [email, setEmail] = useState('mekdes.sm@safar.gov.et');
-  const [password, setPassword] = useState('********');
+const LANG_OPTIONS: Language[] = ['EN', 'AM', 'AO'];
+
+interface LoginPageProps {
+  onLogin: (email: string, remember: boolean) => void;
+}
+
+export function LoginPage({ onLogin }: LoginPageProps) {
+  const { lang, setLang, t } = useLanguage();
+  const [email, setEmail] = useState(MOCK_STATION_MANAGER.email);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [error, setError] = useState('');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    onLogin(email);
+    const trimmed = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError(t.login.errorInvalidEmail);
+      return;
+    }
+    if (password.length < 6) {
+      setError(t.login.errorShortPassword);
+      return;
+    }
+    setError('');
+    onLogin(trimmed, remember);
   };
 
   return (
     <div className="login-wrap">
-      <form className="login-card" onSubmit={handleSubmit}>
-        <div className="brand" style={{ paddingLeft: 0 }}>
-          <div className="brand-mark">S</div>
-          <div>
-            <div className="brand-name">SAFAR</div>
-            <div className="brand-role">Station Manager Portal</div>
+      <form className="login-card" onSubmit={handleSubmit} noValidate>
+        <div className="login-top">
+          <div className="brand login-brand">
+            <div className="brand-mark">S</div>
+            <div>
+              <div className="brand-name">SAFAR</div>
+              <div className="brand-role">{t.portalSubtitle}</div>
+            </div>
+          </div>
+          <div className="lang-pills" role="group" aria-label={t.languageLabel}>
+            {LANG_OPTIONS.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`lang-pill${lang === code ? ' active' : ''}`}
+                aria-pressed={lang === code}
+                onClick={() => setLang(code)}
+              >
+                {code}
+              </button>
+            ))}
           </div>
         </div>
-        <h1 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Station Oversight Sign In</h1>
+
+        <h1 className="login-heading">{t.login.heading}</h1>
+        <p className="login-subtitle">{t.login.subtitle}</p>
+
+        {error && (
+          <div className="login-error" role="alert">
+            {error}
+          </div>
+        )}
+
         <div className="form-group">
-          <label htmlFor="sm-email">Manager Email</label>
-          <input id="sm-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor="sm-email">{t.login.emailLabel}</label>
+          <input
+            id="sm-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder={t.login.emailPlaceholder}
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError('');
+            }}
+          />
         </div>
+
         <div className="form-group">
-          <label htmlFor="sm-pass">Password</label>
-          <input id="sm-pass" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label htmlFor="sm-pass">{t.login.passwordLabel}</label>
+          <div className="password-field">
+            <input
+              id="sm-pass"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder={t.login.passwordPlaceholder}
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword((prev) => !prev)}
+            >
+              {showPassword ? t.login.hidePassword : t.login.showPassword}
+            </button>
+          </div>
         </div>
-        <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Sign In</button>
+
+        <label className="checkbox-row" htmlFor="sm-remember">
+          <input
+            id="sm-remember"
+            name="remember"
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          <span>{t.login.rememberMe}</span>
+        </label>
+
+        <button type="submit" className="btn btn-primary login-submit">
+          {t.login.submit}
+        </button>
+
+        <p className="login-hint">
+          {t.login.demoNote} <span className="mono">{MOCK_STATION_MANAGER.email}</span>
+        </p>
       </form>
     </div>
   );
