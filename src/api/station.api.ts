@@ -3,6 +3,14 @@ import type { OperatorAccount, StationDriver } from '../types';
 export const INITIAL_OPERATORS: OperatorAccount[] = [
   { id: 'op-101', name: 'Abebe Tadesse', email: 'abebe.op@safar.gov.et', phone: '+251911223344', isActive: true },
   { id: 'op-102', name: 'Tigist Alemayehu', email: 'tigist.op@safar.gov.et', phone: '+251922334455', isActive: true },
+  {
+    id: 'op-103',
+    name: 'Dawit Teshome',
+    email: 'dawit.op@safar.gov.et',
+    phone: '+251933445566',
+    isActive: false,
+    suspendedReason: 'Shift handover pending review',
+  },
 ];
 
 export const INITIAL_STATION_DRIVERS: StationDriver[] = [

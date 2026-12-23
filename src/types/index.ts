@@ -13,6 +13,7 @@ export interface OperatorAccount {
   email: string;
   phone: string;
   isActive: boolean;
+  suspendedReason?: string;
 }
 
 export interface FlaggedDeparture {

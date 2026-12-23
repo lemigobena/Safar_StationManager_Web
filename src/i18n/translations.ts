@@ -59,6 +59,57 @@ export interface Translations {
     statusResolved: string;
     noFlags: string;
   };
+  operators: {
+    title: string;
+    subtitle: string;
+    addBtn: string;
+    statTotal: string;
+    statActive: string;
+    statSuspended: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    filterAll: string;
+    filterActive: string;
+    filterSuspended: string;
+    colName: string;
+    colEmail: string;
+    colPhone: string;
+    colStatus: string;
+    colActions: string;
+    statusActive: string;
+    statusSuspended: string;
+    actionSuspend: string;
+    actionReactivate: string;
+    actionRemove: string;
+    emptyAll: string;
+    emptyFiltered: string;
+    addModalTitle: string;
+    addModalSubtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    phoneLabel: string;
+    phonePlaceholder: string;
+    cancel: string;
+    createBtn: string;
+    errorNameRequired: string;
+    errorEmailInvalid: string;
+    errorEmailExists: string;
+    errorPhoneInvalid: string;
+    suspendModalTitle: string;
+    suspendModalBody: (name: string) => string;
+    reasonLabel: string;
+    reasonPlaceholder: string;
+    confirmSuspend: string;
+    reactivateModalTitle: string;
+    reactivateModalBody: (name: string) => string;
+    confirmReactivate: string;
+    removeModalTitle: string;
+    removeModalBody: (name: string) => string;
+    confirmRemove: string;
+    close: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -121,6 +172,57 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusResolved: 'Resolved',
       noFlags: 'No flagged departures recorded.',
     },
+    operators: {
+      title: 'Station Operators',
+      subtitle: 'Register, suspend, and manage counter operators assigned to this station',
+      addBtn: 'Add Operator',
+      statTotal: 'Total',
+      statActive: 'Active',
+      statSuspended: 'Suspended',
+      searchLabel: 'Search operators',
+      searchPlaceholder: 'Search by name, email, or phone…',
+      filterAll: 'All',
+      filterActive: 'Active',
+      filterSuspended: 'Suspended',
+      colName: 'Name',
+      colEmail: 'Email',
+      colPhone: 'Phone',
+      colStatus: 'Status',
+      colActions: 'Actions',
+      statusActive: 'Active',
+      statusSuspended: 'Suspended',
+      actionSuspend: 'Suspend',
+      actionReactivate: 'Reactivate',
+      actionRemove: 'Remove',
+      emptyAll: 'No operators registered for this station yet.',
+      emptyFiltered: 'No operators match your search or filter.',
+      addModalTitle: 'Add Station Operator',
+      addModalSubtitle: 'Create a counter operator account scoped to this station.',
+      nameLabel: 'Full Name',
+      namePlaceholder: 'e.g. Selamawit Girma',
+      emailLabel: 'Work Email',
+      emailPlaceholder: 'name.op@safar.gov.et',
+      phoneLabel: 'Phone Number',
+      phonePlaceholder: '+251911223344',
+      cancel: 'Cancel',
+      createBtn: 'Create Operator',
+      errorNameRequired: 'Enter the operator’s full name (at least 2 characters).',
+      errorEmailInvalid: 'Enter a valid email address.',
+      errorEmailExists: 'An operator with this email already exists.',
+      errorPhoneInvalid: 'Enter a valid Ethiopian phone number (e.g. +251911223344).',
+      suspendModalTitle: 'Suspend Operator',
+      suspendModalBody: (name) => `Suspend ${name}? They will not be able to approve departures until reactivated.`,
+      reasonLabel: 'Reason (optional)',
+      reasonPlaceholder: 'e.g. Pending shift audit or leave',
+      confirmSuspend: 'Suspend Operator',
+      reactivateModalTitle: 'Reactivate Operator',
+      reactivateModalBody: (name) => `Restore counter access for ${name}?`,
+      confirmReactivate: 'Reactivate Operator',
+      removeModalTitle: 'Remove Operator',
+      removeModalBody: (name) => `Remove ${name} from this station directory? This cannot be undone.`,
+      confirmRemove: 'Remove Operator',
+      close: 'Close',
+    },
   },
   AM: {
     htmlLang: 'am',
@@ -181,6 +283,57 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusResolved: 'ተፈቷል',
       noFlags: 'ምልክት የተደረገበት ጉዞ የለም።',
     },
+    operators: {
+      title: 'የጣቢያ ኦፕሬተሮች',
+      subtitle: 'ለዚህ ጣቢያ የተመደቡ የመስኮት ኦፕሬተሮችን ይመዝግቡ፣ ያግዱ እና ያስተዳድሩ',
+      addBtn: 'ኦፕሬተር ጨምር',
+      statTotal: 'ጠቅላላ',
+      statActive: 'ንቁ',
+      statSuspended: 'የታገዱ',
+      searchLabel: 'ኦፕሬተሮችን ይፈልጉ',
+      searchPlaceholder: 'በስም፣ በኢሜይል ወይም በስልክ ይፈልጉ…',
+      filterAll: 'ሁሉም',
+      filterActive: 'ንቁ',
+      filterSuspended: 'የታገዱ',
+      colName: 'ስም',
+      colEmail: 'ኢሜይል',
+      colPhone: 'ስልክ',
+      colStatus: 'ሁኔታ',
+      colActions: 'ተግባራት',
+      statusActive: 'ንቁ',
+      statusSuspended: 'ታግዷል',
+      actionSuspend: 'አግድ',
+      actionReactivate: 'መልሰህ አንቃ',
+      actionRemove: 'አስወግድ',
+      emptyAll: 'ለዚህ ጣቢያ የተመዘገበ ኦፕሬተር የለም።',
+      emptyFiltered: 'ከፍለጋዎ ወይም ከማጣሪያዎ ጋር የሚዛመድ ኦፕሬተር የለም።',
+      addModalTitle: 'የጣቢያ ኦፕሬተር ጨምር',
+      addModalSubtitle: 'ለዚህ ጣቢያ የሚሰራ አዲስ የኦፕሬተር መለያ ይፍጠሩ።',
+      nameLabel: 'ሙሉ ስም',
+      namePlaceholder: 'ለምሳሌ ሰላማዊት ግርማ',
+      emailLabel: 'የሥራ ኢሜይል',
+      emailPlaceholder: 'name.op@safar.gov.et',
+      phoneLabel: 'ስልክ ቁጥር',
+      phonePlaceholder: '+251911223344',
+      cancel: 'ሰርዝ',
+      createBtn: 'ኦፕሬተር ፍጠር',
+      errorNameRequired: 'ሙሉ ስም ያስገቡ (ቢያንስ 2 ቁምፊዎች)።',
+      errorEmailInvalid: 'ትክክለኛ የኢሜይል አድራሻ ያስገቡ።',
+      errorEmailExists: 'ይህ ኢሜይል አስቀድሞ ተመዝግቧል።',
+      errorPhoneInvalid: 'ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ +251911223344)።',
+      suspendModalTitle: 'ኦፕሬተር አግድ',
+      suspendModalBody: (name) => `${name} ይታገድ? መልሶ እስኪነቃ ድረስ ጉዞዎችን ማጽደቅ አይችልም።`,
+      reasonLabel: 'ምክንያት (አማራጭ)',
+      reasonPlaceholder: 'ለምሳሌ የፈረቃ ግምገማ ወይም እረፍት',
+      confirmSuspend: 'አግድ',
+      reactivateModalTitle: 'ኦፕሬተር መልሰህ አንቃ',
+      reactivateModalBody: (name) => `ለ${name} የመስኮት መዳረሻ ይመለስ?`,
+      confirmReactivate: 'መልሰህ አንቃ',
+      removeModalTitle: 'ኦፕሬተር አስወግድ',
+      removeModalBody: (name) => `${name} ከዚህ ጣቢያ ዝርዝር ይወገድ? ይህ ድርጊት አይመለስም።`,
+      confirmRemove: 'አስወግድ',
+      close: 'ዝጋ',
+    },
   },
   AO: {
     htmlLang: 'om',
@@ -240,6 +393,57 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusOpen: 'Gamaaggama Barbaada',
       statusResolved: 'Furmaata Argate',
       noFlags: 'Imalli mallatteeffame hin jiru.',
+    },
+    operators: {
+      title: 'Ooppireetaroota Buufataa',
+      subtitle: 'Ooppireetaroota buufata kanaaf ramadaman galmeessi, dhorki fi bulchi',
+      addBtn: 'Ooppireetara Dabali',
+      statTotal: 'Waliigala',
+      statActive: 'Hojii Irra',
+      statSuspended: 'Dhorkaman',
+      searchLabel: 'Ooppireetaroota barbaadi',
+      searchPlaceholder: 'Maqaa, imeelii ykn bilbilaan barbaadi…',
+      filterAll: 'Hunda',
+      filterActive: 'Hojii Irra',
+      filterSuspended: 'Dhorkaman',
+      colName: 'Maqaa',
+      colEmail: 'Imeelii',
+      colPhone: 'Bilbila',
+      colStatus: 'Haala',
+      colActions: 'Tarkaanfii',
+      statusActive: 'Hojii Irra',
+      statusSuspended: 'Dhorkameera',
+      actionSuspend: 'Dhorki',
+      actionReactivate: 'Deebisi',
+      actionRemove: 'Haqi',
+      emptyAll: 'Buufata kanaaf ooppireetarri galmaa’e hin jiru.',
+      emptyFiltered: 'Barbaacha ykn calallii kee waliin kan walsimu hin jiru.',
+      addModalTitle: 'Ooppireetara Buufataa Dabali',
+      addModalSubtitle: 'Akkaawuntii ooppireetaraa buufata kanaaf uumi.',
+      nameLabel: 'Maqaa Guutuu',
+      namePlaceholder: 'fkn. Salaamaawit Girmaa',
+      emailLabel: 'Imeelii Hojii',
+      emailPlaceholder: 'name.op@safar.gov.et',
+      phoneLabel: 'Lakkoofsa Bilbilaa',
+      phonePlaceholder: '+251911223344',
+      cancel: 'Haqi',
+      createBtn: 'Ooppireetara Uumi',
+      errorNameRequired: 'Maqaa guutuu galchi (yoo xiqqaate arfii 2).',
+      errorEmailInvalid: 'Imeelii sirrii ta’e galchi.',
+      errorEmailExists: 'Imeeliin kun duraan galmaa’eera.',
+      errorPhoneInvalid: 'Lakkoofsa bilbilaa Itoophiyaa sirrii galchi (fkn. +251911223344).',
+      suspendModalTitle: 'Ooppireetara Dhorki',
+      suspendModalBody: (name) => `${name} haa dhorkamuu? Hanga deebifamutti imala mirkaneessuu hin danda’u.`,
+      reasonLabel: 'Sababa (filannoo)',
+      reasonPlaceholder: 'fkn. Gamaaggama dabaree ykn boqonnaa',
+      confirmSuspend: 'Dhorki',
+      reactivateModalTitle: 'Ooppireetara Deebisi',
+      reactivateModalBody: (name) => `Hayyama hojii ${name} haa deebi’uu?`,
+      confirmReactivate: 'Deebisi',
+      removeModalTitle: 'Ooppireetara Haqi',
+      removeModalBody: (name) => `${name} tarree buufata kanaa irraa haqamu? Gochi kun deebi’uu hin danda’u.`,
+      confirmRemove: 'Haqi',
+      close: 'Cufi',
     },
   },
 };

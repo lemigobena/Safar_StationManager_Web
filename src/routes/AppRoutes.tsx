@@ -59,6 +59,15 @@ export function AppRoutes() {
                 <OperatorsPage
                   operators={operators}
                   onAdd={(op) => setOperators((p) => [{ ...op, id: `op-${Date.now()}`, isActive: true }, ...p])}
+                  onToggleStatus={(id, isActive, reason) =>
+                    setOperators((p) =>
+                      p.map((o) =>
+                        o.id === id
+                          ? { ...o, isActive, suspendedReason: isActive ? undefined : reason }
+                          : o,
+                      ),
+                    )
+                  }
                   onDelete={(id) => setOperators((p) => p.filter((o) => o.id !== id))}
                 />
               }
