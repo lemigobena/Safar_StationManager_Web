@@ -159,6 +159,39 @@ export interface Translations {
     save: string;
     close: string;
   };
+  approvals: {
+    title: string;
+    subtitle: string;
+    statTotal: string;
+    statPending: string;
+    statFlagged: string;
+    statApproved: string;
+    statResolved: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    filterAll: string;
+    statusPending: string;
+    statusFlagged: string;
+    statusApproved: string;
+    statusResolved: string;
+    colTrip: string;
+    colRoute: string;
+    colDriverPlate: string;
+    colSchedule: string;
+    colStatus: string;
+    colAction: string;
+    scheduledPrefix: string;
+    departedPrefix: string;
+    seatsLabel: (booked: number, total: number) => string;
+    approvedAtLabel: (time: string) => string;
+    actionApprove: string;
+    noteLabel: string;
+    notePlaceholder: string;
+    actionLogCorrection: string;
+    errorNoteRequired: string;
+    emptyAll: string;
+    emptyFiltered: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -321,6 +354,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       save: 'Save Status',
       close: 'Close',
     },
+    approvals: {
+      title: 'Departures & Approvals Queue',
+      subtitle: 'Approve pending departures and review flagged unapproved trips',
+      statTotal: 'Total',
+      statPending: 'Pending',
+      statFlagged: 'Flagged',
+      statApproved: 'Approved',
+      statResolved: 'Resolved',
+      searchLabel: 'Search departures queue',
+      searchPlaceholder: 'Search by trip ID, route, driver, or plate…',
+      filterAll: 'All',
+      statusPending: 'Pending',
+      statusFlagged: 'Flagged',
+      statusApproved: 'Approved',
+      statusResolved: 'Resolved',
+      colTrip: 'Trip ID',
+      colRoute: 'Route',
+      colDriverPlate: 'Driver / Plate',
+      colSchedule: 'Time',
+      colStatus: 'Status',
+      colAction: 'Action / Note',
+      scheduledPrefix: 'Sched.',
+      departedPrefix: 'Dept.',
+      seatsLabel: (booked, total) => `${booked}/${total} seats`,
+      approvedAtLabel: (time) => `Approved at ${time}`,
+      actionApprove: 'Approve',
+      noteLabel: 'Correction note',
+      notePlaceholder: 'Post-departure reason…',
+      actionLogCorrection: 'Log Correction',
+      errorNoteRequired: 'Enter a correction note before resolving.',
+      emptyAll: 'No departures in the queue.',
+      emptyFiltered: 'No departures match your search or filter.',
+    },
   },
   AM: {
     htmlLang: 'am',
@@ -481,6 +547,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       save: 'ሁኔታ አስቀምጥ',
       close: 'ዝጋ',
     },
+    approvals: {
+      title: 'የጉዞዎች እና የፈቃድ ወረፋ',
+      subtitle: 'በመጠባበቅ ላይ ያሉ ጉዞዎችን ያጽድቁ እና ያልተፈቀዱ ምልክት ጉዞዎችን ይገምግሙ',
+      statTotal: 'ጠቅላላ',
+      statPending: 'በመጠባበቅ ላይ',
+      statFlagged: 'ምልክት የተደረገባቸው',
+      statApproved: 'የጸደቁ',
+      statResolved: 'የተፈቱ',
+      searchLabel: 'የጉዞ ወረፋ ይፈልጉ',
+      searchPlaceholder: 'በጉዞ መለያ፣ በመስመር፣ በሹፌር ወይም በሰሌዳ ይፈልጉ…',
+      filterAll: 'ሁሉም',
+      statusPending: 'በመጠባበቅ ላይ',
+      statusFlagged: 'ምልክት የተደረገበት',
+      statusApproved: 'ጸድቋል',
+      statusResolved: 'ተፈቷል',
+      colTrip: 'የጉዞ መለያ',
+      colRoute: 'መስመር',
+      colDriverPlate: 'ሹፌር / ሰሌዳ',
+      colSchedule: 'ሰዓት',
+      colStatus: 'ሁኔታ',
+      colAction: 'ተግባር / ማስታወሻ',
+      scheduledPrefix: 'የታቀደ',
+      departedPrefix: 'የተነሳ',
+      seatsLabel: (booked, total) => `${booked}/${total} መቀመጫዎች`,
+      approvedAtLabel: (time) => `በ${time} ጸድቋል`,
+      actionApprove: 'አጽድቅ',
+      noteLabel: 'የእርምት ማስታወሻ',
+      notePlaceholder: 'የድህረ-ጉዞ ምክንያት…',
+      actionLogCorrection: 'እርምት መዝግብ',
+      errorNoteRequired: 'ከመፍታትዎ በፊት የእርምት ማስታወሻ ያስገቡ።',
+      emptyAll: 'በወረፋው ውስጥ ምንም ጉዞ የለም።',
+      emptyFiltered: 'ከፍለጋዎ ወይም ከማጣሪያዎ ጋር የሚዛመድ ጉዞ የለም።',
+    },
   },
   AO: {
     htmlLang: 'om',
@@ -640,6 +739,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cancel: 'Haqi',
       save: 'Haala Olkaa’i',
       close: 'Cufi',
+    },
+    approvals: {
+      title: 'Tarree Imalaa fi Mirkaneessa',
+      subtitle: 'Imala eeggachaa jiran mirkaneessi, kan eeyyama malee ka’an gamaaggami',
+      statTotal: 'Waliigala',
+      statPending: 'Eeggachaa Jira',
+      statFlagged: 'Mallatteeffaman',
+      statApproved: 'Mirkanaa’an',
+      statResolved: 'Furmaata Argatan',
+      searchLabel: 'Tarree imalaa barbaadi',
+      searchPlaceholder: 'Lakk. imalaa, karaa, konkolaachisaa ykn gabateen barbaadi…',
+      filterAll: 'Hunda',
+      statusPending: 'Eeggachaa Jira',
+      statusFlagged: 'Mallatteeffame',
+      statusApproved: 'Mirkanaa’e',
+      statusResolved: 'Furmaata Argate',
+      colTrip: 'Lakk. Imalaa',
+      colRoute: 'Karaa',
+      colDriverPlate: 'Konkolaachisaa / Gabatee',
+      colSchedule: 'Yeroo',
+      colStatus: 'Haala',
+      colAction: 'Tarkaanfii / Yaadannoo',
+      scheduledPrefix: 'Karoora',
+      departedPrefix: 'Ka’umsa',
+      seatsLabel: (booked, total) => `Teessoo ${booked}/${total}`,
+      approvedAtLabel: (time) => `Sa’aatii ${time} mirkanaa’e`,
+      actionApprove: 'Mirkaneessi',
+      noteLabel: 'Yaadannoo sirreeffamaa',
+      notePlaceholder: 'Sababa imala boodaa…',
+      actionLogCorrection: 'Sirreeffama Galmeessi',
+      errorNoteRequired: 'Furmaata kennuu dura yaadannoo galchi.',
+      emptyAll: 'Tarree keessa imalli hin jiru.',
+      emptyFiltered: 'Barbaacha ykn calallii kee waliin kan walsimu hin jiru.',
     },
   },
 };

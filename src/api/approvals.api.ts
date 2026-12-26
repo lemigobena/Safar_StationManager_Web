@@ -1,4 +1,4 @@
-import type { FlaggedDeparture } from '../types';
+import type { FlaggedDeparture, PendingDeparture } from '../types';
 
 export const INITIAL_FLAGGED: FlaggedDeparture[] = [
   {
@@ -19,5 +19,32 @@ export const INITIAL_FLAGGED: FlaggedDeparture[] = [
     departedAt: 'Yesterday 15:10',
     resolved: true,
     correctionNote: 'Post-departure audit logged; driver cautioned.',
+  },
+];
+
+export const INITIAL_PENDING_DEPARTURES: PendingDeparture[] = [
+  {
+    id: 'pnd-1',
+    tripId: 'TRP-2026-083',
+    route: 'Addis Ababa → Hawassa',
+    driverName: 'Dawit Bekele',
+    plateNo: 'AA-3-48210',
+    scheduledAt: '10:30',
+    operatorName: 'Abebe Tadesse',
+    seatsBooked: 13,
+    seatsTotal: 15,
+    status: 'pending',
+  },
+  {
+    id: 'pnd-2',
+    tripId: 'TRP-2026-085',
+    route: 'Addis Ababa → Adama',
+    driverName: 'Kebede Alemu',
+    plateNo: 'OR-3-19044',
+    scheduledAt: '11:15',
+    operatorName: 'Tigist Alemayehu',
+    seatsBooked: 24,
+    seatsTotal: 28,
+    status: 'pending',
   },
 ];

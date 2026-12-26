@@ -27,6 +27,20 @@ export interface FlaggedDeparture {
   correctionNote?: string;
 }
 
+export interface PendingDeparture {
+  id: string;
+  tripId: string;
+  route: string;
+  driverName: string;
+  plateNo: string;
+  scheduledAt: string;
+  operatorName: string;
+  seatsBooked: number;
+  seatsTotal: number;
+  status: 'pending' | 'approved';
+  approvedAt?: string;
+}
+
 export interface StationDriver {
   id: string;
   name: string;

@@ -20,6 +20,7 @@
 body { background: var(--safar-bg); color: var(--safar-ink); line-height: 1.5; }
 .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .tabular { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 
 /* Shell */
 .app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
@@ -79,6 +80,9 @@ body { background: var(--safar-bg); color: var(--safar-ink); line-height: 1.5; }
 .cell-primary { font-weight: 600; color: var(--safar-ink); }
 .cell-subtext { font-size: 0.76rem; color: var(--safar-muted); margin-top: 2px; }
 .action-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.inline-correction { display: flex; flex-direction: column; gap: 4px; }
+.inline-action { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.inline-action input { padding: 5px 9px; font-size: 0.82rem; min-width: 170px; }
 .col-actions { width: 1%; white-space: nowrap; }
 
 /* Stats & Toolbar */

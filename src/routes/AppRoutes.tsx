@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { INITIAL_FLAGGED } from '../api/approvals.api';
+import { INITIAL_FLAGGED, INITIAL_PENDING_DEPARTURES } from '../api/approvals.api';
 import { getStoredSession, loginStationManager, logoutStationManager } from '../api/auth.api';
 import { INITIAL_OPERATORS, INITIAL_STATION_DRIVERS, INITIAL_VEHICLES } from '../api/station.api';
 import { ProtectedRoute } from '../components/ProtectedRoute';
@@ -15,6 +15,7 @@ import { ReportsPage } from '../pages/ReportsPage';
 import type {
   FlaggedDeparture,
   OperatorAccount,
+  PendingDeparture,
   StationDriver,
   StationManagerUser,
   StationVehicle,
@@ -25,6 +26,7 @@ export function AppRoutes() {
   const [operators, setOperators] = useState<OperatorAccount[]>(INITIAL_OPERATORS);
   const [drivers, setDrivers] = useState<StationDriver[]>(INITIAL_STATION_DRIVERS);
   const [vehicles, setVehicles] = useState<StationVehicle[]>(INITIAL_VEHICLES);
+  const [pendingDepartures, setPendingDepartures] = useState<PendingDeparture[]>(INITIAL_PENDING_DEPARTURES);
   const [flagged, setFlagged] = useState<FlaggedDeparture[]>(INITIAL_FLAGGED);
 
   const openFlagsCount = flagged.filter((f) => !f.resolved).length;
@@ -103,7 +105,14 @@ export function AppRoutes() {
               path="approvals"
               element={
                 <ApprovalsPage
+                  pending={pendingDepartures}
                   flagged={flagged}
+                  onApprovePending={(id) => {
+                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+                    setPendingDepartures((p) =>
+                      p.map((d) => (d.id === id ? { ...d, status: 'approved', approvedAt: time } : d)),
+                    );
+                  }}
                   onResolve={(id, note) =>
                     setFlagged((p) => p.map((f) => (f.id === id ? { ...f, resolved: true, correctionNote: note } : f)))
                   }
