@@ -75,3 +75,13 @@ export interface StationVehicle {
   lastInspection: string;
   notes?: string;
 }
+
+export interface DailyStationReport {
+  date: string;
+  departures: number;
+  seatsSold: number;
+  capacity: number;
+  revenueEtb: number;
+  flagged: number;
+  onTimeRatePct: number;
+}

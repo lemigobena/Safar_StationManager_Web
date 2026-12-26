@@ -223,6 +223,40 @@ export interface Translations {
     auditEscalatedTitle: string;
     auditMeta: (by: string, at: string) => string;
   };
+  reports: {
+    title: string;
+    subtitle: string;
+    exportCsv: string;
+    exportPdf: string;
+    preset7: string;
+    preset14: string;
+    presetAll: string;
+    fromLabel: string;
+    toLabel: string;
+    errorDateRange: string;
+    kpiDepartures: string;
+    kpiDeparturesHint: (days: number) => string;
+    kpiRevenue: string;
+    kpiRevenueHint: string;
+    kpiOccupancy: string;
+    kpiOccupancyHint: string;
+    kpiOnTime: string;
+    kpiOnTimeHint: string;
+    chartTitle: string;
+    chartSubtitle: string;
+    tableTitle: string;
+    tableSubtitle: string;
+    colDate: string;
+    colDepartures: string;
+    colSeatsSold: string;
+    colOccupancy: string;
+    colRevenue: string;
+    colFlagged: string;
+    colOnTime: string;
+    totalLabel: string;
+    emptyRange: string;
+    printRange: (from: string, to: string) => string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -449,6 +483,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       auditEscalatedTitle: 'Escalated to Regional Manager',
       auditMeta: (by, at) => `Recorded by ${by} · ${at}`,
     },
+    reports: {
+      title: 'Station Analytics & Reports',
+      subtitle: 'Daily revenue, departures, occupancy, and exportable compliance reports',
+      exportCsv: 'Export CSV',
+      exportPdf: 'Export PDF',
+      preset7: 'Last 7 Days',
+      preset14: 'Last 14 Days',
+      presetAll: 'All Records',
+      fromLabel: 'From',
+      toLabel: 'To',
+      errorDateRange: 'Start date cannot be later than end date.',
+      kpiDepartures: 'Total Departures',
+      kpiDeparturesHint: (days) => `Across ${days} day(s)`,
+      kpiRevenue: 'Station Revenue',
+      kpiRevenueHint: 'Total ETB collected',
+      kpiOccupancy: 'Avg. Occupancy',
+      kpiOccupancyHint: 'Seats sold vs capacity',
+      kpiOnTime: 'On-Time Rate',
+      kpiOnTimeHint: 'Schedule compliance',
+      chartTitle: 'Daily Revenue (ETB)',
+      chartSubtitle: 'Revenue trend for the selected date range',
+      tableTitle: 'Daily Breakdown',
+      tableSubtitle: 'Departure volume, load factor, revenue, and flagged trips',
+      colDate: 'Date',
+      colDepartures: 'Departures',
+      colSeatsSold: 'Seats Sold',
+      colOccupancy: 'Occupancy',
+      colRevenue: 'Revenue (ETB)',
+      colFlagged: 'Flagged',
+      colOnTime: 'On-Time',
+      totalLabel: 'Total / Avg',
+      emptyRange: 'No report records found for the selected date range.',
+      printRange: (from, to) => `Report period: ${from} to ${to}`,
+    },
   },
   AM: {
     htmlLang: 'am',
@@ -673,6 +741,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       auditEscalatedTitle: 'ወደ ክልል ሥራ አስኪያጅ ተመርቷል',
       auditMeta: (by, at) => `በ${by} ተመዝግቧል · ${at}`,
     },
+    reports: {
+      title: 'የጣቢያ ትንታኔ እና ሪፖርቶች',
+      subtitle: 'የዕለት ገቢ፣ ጉዞዎች፣ የመቀመጫ አጠቃቀም እና የሚወርዱ ሪፖርቶች',
+      exportCsv: 'CSV አውርድ',
+      exportPdf: 'PDF አውርድ',
+      preset7: 'ያለፉት 7 ቀናት',
+      preset14: 'ያለፉት 14 ቀናት',
+      presetAll: 'ሁሉም መዝገቦች',
+      fromLabel: 'ከ',
+      toLabel: 'እስከ',
+      errorDateRange: 'የመጀመሪያ ቀን ከመጨረሻ ቀን ሊበልጥ አይችልም።',
+      kpiDepartures: 'ጠቅላላ ጉዞዎች',
+      kpiDeparturesHint: (days) => `በ${days} ቀናት ውስጥ`,
+      kpiRevenue: 'የጣቢያ ገቢ',
+      kpiRevenueHint: 'ጠቅላላ የተሰበሰበ ብር',
+      kpiOccupancy: 'አማካይ መሙላት',
+      kpiOccupancyHint: 'የተሸጡ መቀመጫዎች',
+      kpiOnTime: 'በሰዓቱ የመድረስ መጠን',
+      kpiOnTimeHint: 'የመርሃ ግብር አፈጻጸም',
+      chartTitle: 'የዕለት ገቢ (ብር)',
+      chartSubtitle: 'ለተመረጠው ጊዜ የገቢ አዝማሚያ',
+      tableTitle: 'የዕለት ዝርዝር',
+      tableSubtitle: 'ጉዞዎች፣ የመቀመጫ አጠቃቀም፣ ገቢ እና ምልክት የተደረገባቸው ጉዞዎች',
+      colDate: 'ቀን',
+      colDepartures: 'ጉዞዎች',
+      colSeatsSold: 'የተሸጡ መቀመጫዎች',
+      colOccupancy: 'መሙላት',
+      colRevenue: 'ገቢ (ብር)',
+      colFlagged: 'ምልክት የተደረገበት',
+      colOnTime: 'በሰዓቱ',
+      totalLabel: 'ጠቅላላ / አማካይ',
+      emptyRange: 'ለተመረጠው ቀን ክልል ምንም ሪፖርት አልተገኘም።',
+      printRange: (from, to) => `የሪፖርት ጊዜ፦ ከ${from} እስከ ${to}`,
+    },
   },
   AO: {
     htmlLang: 'om',
@@ -896,6 +998,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       auditResolvedTitle: 'Furmaata argateera',
       auditEscalatedTitle: 'Bulchaa Naannootti ergameera',
       auditMeta: (by, at) => `${by} tiin galmaa’e · ${at}`,
+    },
+    reports: {
+      title: 'Xiinxala fi Gabaasa Buufataa',
+      subtitle: 'Galii guyyaa, imala, itti fayyadama teessoo fi gabaasa ergaman',
+      exportCsv: 'CSV Buusi',
+      exportPdf: 'PDF Buusi',
+      preset7: 'Guyyoota 7 Darban',
+      preset14: 'Guyyoota 14 Darban',
+      presetAll: 'Galmee Hunda',
+      fromLabel: 'Irraa',
+      toLabel: 'Hanga',
+      errorDateRange: 'Guyyaan jalqabaa guyyaa xumuraa caaluu hin danda’u.',
+      kpiDepartures: 'Imala Waliigalaa',
+      kpiDeparturesHint: (days) => `Guyyoota ${days} keessatti`,
+      kpiRevenue: 'Galii Buufataa',
+      kpiRevenueHint: 'ETB walitti qabame',
+      kpiOccupancy: 'Giddugaleessa Guutinsa',
+      kpiOccupancyHint: 'Teessoo gurguraman',
+      kpiOnTime: "Yeroon Ga'uu",
+      kpiOnTimeHint: 'Hordoffii sagantaa',
+      chartTitle: 'Galii Guyyaa (ETB)',
+      chartSubtitle: 'Haala galii yeroo filatameef',
+      tableTitle: 'Ibsa Guyyaa',
+      tableSubtitle: 'Imala, guutinsa teessoo, galii fi imala mallatteeffaman',
+      colDate: 'Guyyaa',
+      colDepartures: 'Imala',
+      colSeatsSold: 'Teessoo Gurguraman',
+      colOccupancy: 'Guutinsa',
+      colRevenue: 'Galii (ETB)',
+      colFlagged: 'Mallatteeffame',
+      colOnTime: 'Yeroon',
+      totalLabel: 'Waliigala / Giddugaleessa',
+      emptyRange: 'Yeroo filatameef gabaasni hin argamne.',
+      printRange: (from, to) => `Yeroo gabaasaa: ${from} hanga ${to}`,
     },
   },
 };
