@@ -8,8 +8,7 @@ type CapabilityFilter = 'all' | CapabilityStatus;
 interface DriversVehiclesPageProps {
   drivers: StationDriver[];
   vehicles: StationVehicle[];
-  onDeleteDriver: (id: string) => void;
-  onUpdateVehicleCapability: (id: string, status: CapabilityStatus, notes?: string) => void;
+  onUpdateVehicleCapability: (id: string, status: CapabilityStatus, notes?: string) => Promise<void>;
 }
 
 function handleBackdropClick(e: MouseEvent<HTMLDialogElement>, close: () => void) {
@@ -25,7 +24,6 @@ function capabilityBadgeClass(status: CapabilityStatus): string {
 export function DriversVehiclesPage({
   drivers,
   vehicles,
-  onDeleteDriver,
   onUpdateVehicleCapability,
 }: DriversVehiclesPageProps) {
   const { t } = useLanguage();
@@ -34,14 +32,13 @@ export function DriversVehiclesPage({
   const [capabilityFilter, setCapabilityFilter] = useState<CapabilityFilter>('all');
 
   const [detailTarget, setDetailTarget] = useState<StationDriver | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<StationDriver | null>(null);
   const [inspectTarget, setInspectTarget] = useState<StationVehicle | null>(null);
   const [inspectStatus, setInspectStatus] = useState<CapabilityStatus>('passed');
   const [inspectNotes, setInspectNotes] = useState('');
   const [inspectError, setInspectError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const detailDialogRef = useRef<HTMLDialogElement>(null);
-  const removeDialogRef = useRef<HTMLDialogElement>(null);
   const inspectDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -50,13 +47,6 @@ export function DriversVehiclesPage({
     if (detailTarget && !dialog.open) dialog.showModal();
     if (!detailTarget && dialog.open) dialog.close();
   }, [detailTarget]);
-
-  useEffect(() => {
-    const dialog = removeDialogRef.current;
-    if (!dialog) return;
-    if (removeTarget && !dialog.open) dialog.showModal();
-    if (!removeTarget && dialog.open) dialog.close();
-  }, [removeTarget]);
 
   useEffect(() => {
     const dialog = inspectDialogRef.current;
@@ -106,7 +96,7 @@ export function DriversVehiclesPage({
     setInspectError('');
   };
 
-  const handleInspectSubmit = (e: FormEvent) => {
+  const handleInspectSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!inspectTarget) return;
     const cleanNotes = inspectNotes.trim();
@@ -114,15 +104,15 @@ export function DriversVehiclesPage({
       setInspectError(t.drivers.errorSuspendNote);
       return;
     }
-    onUpdateVehicleCapability(inspectTarget.id, inspectStatus, cleanNotes || undefined);
-    setInspectTarget(null);
-  };
-
-  const handleConfirmRemove = () => {
-    if (!removeTarget) return;
-    onDeleteDriver(removeTarget.id);
-    if (detailTarget?.id === removeTarget.id) setDetailTarget(null);
-    setRemoveTarget(null);
+    setSubmitting(true);
+    try {
+      await onUpdateVehicleCapability(inspectTarget.id, inspectStatus, cleanNotes || undefined);
+      setInspectTarget(null);
+    } catch (err) {
+      setInspectError(err instanceof Error ? err.message : 'Failed to save vehicle status.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const linkedVehicle = detailTarget ? vehicleByPlate.get(detailTarget.plateNo) : undefined;
@@ -240,14 +230,13 @@ export function DriversVehiclesPage({
                   <th>{t.drivers.colLicense}</th>
                   <th>{t.drivers.colPlate}</th>
                   <th>{t.drivers.colCapability}</th>
-                  <th>{t.drivers.colTrips}</th>
                   <th className="col-actions">{t.drivers.colActions}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleDrivers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="empty-cell">
+                    <td colSpan={6} className="empty-cell">
                       {t.drivers.emptyDrivers}
                     </td>
                   </tr>
@@ -259,9 +248,9 @@ export function DriversVehiclesPage({
                         <td>
                           <div className="cell-primary">{d.name}</div>
                         </td>
-                        <td className="mono">{d.nationalId}</td>
-                        <td className="mono">{d.licenseNo}</td>
-                        <td className="mono">{d.plateNo}</td>
+                        <td className="mono nowrap">{d.nationalId}</td>
+                        <td className="mono nowrap">{d.licenseNo}</td>
+                        <td className="mono nowrap">{d.plateNo}</td>
                         <td>
                           {vehicle ? (
                             <span className={`badge ${capabilityBadgeClass(vehicle.capabilityStatus)}`}>
@@ -271,7 +260,6 @@ export function DriversVehiclesPage({
                             <span className="badge badge-departed">{t.drivers.statusUnlinked}</span>
                           )}
                         </td>
-                        <td className="tabular">{d.tripsCompleted}</td>
                         <td>
                           <div className="action-group">
                             <button
@@ -280,13 +268,6 @@ export function DriversVehiclesPage({
                               onClick={() => setDetailTarget(d)}
                             >
                               {t.drivers.actionView}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-danger"
-                              onClick={() => setRemoveTarget(d)}
-                            >
-                              {t.drivers.actionRemove}
                             </button>
                           </div>
                         </td>
@@ -327,7 +308,7 @@ export function DriversVehiclesPage({
                 ) : (
                   visibleVehicles.map((v) => (
                     <tr key={v.id}>
-                      <td className="mono">
+                      <td className="mono nowrap">
                         <div className="cell-primary">{v.plateNo}</div>
                       </td>
                       <td>
@@ -336,7 +317,7 @@ export function DriversVehiclesPage({
                       </td>
                       <td className="tabular">{v.capacity}</td>
                       <td>{v.driverName}</td>
-                      <td className="tabular">{v.lastInspection}</td>
+                      <td className="tabular nowrap">{v.lastInspection}</td>
                       <td>
                         <span className={`badge ${capabilityBadgeClass(v.capabilityStatus)}`}>
                           {statusLabel(v.capabilityStatus)}
@@ -399,10 +380,6 @@ export function DriversVehiclesPage({
                 <div className="detail-item">
                   <dt>{t.drivers.colPlate}</dt>
                   <dd className="mono">{detailTarget.plateNo}</dd>
-                </div>
-                <div className="detail-item">
-                  <dt>{t.drivers.colTrips}</dt>
-                  <dd className="tabular">{detailTarget.tripsCompleted}</dd>
                 </div>
                 <div className="detail-item">
                   <dt>{t.drivers.detailVehicleStatus}</dt>
@@ -512,50 +489,13 @@ export function DriversVehiclesPage({
               </button>
               <button
                 type="submit"
+                disabled={submitting}
                 className={`btn ${inspectStatus === 'suspended' ? 'btn-amber' : 'btn-primary'}`}
               >
                 {t.drivers.save}
               </button>
             </div>
           </form>
-        )}
-      </dialog>
-
-      {/* Remove Driver Confirmation Modal */}
-      <dialog
-        ref={removeDialogRef}
-        aria-labelledby="remove-drv-title"
-        onCancel={(e) => {
-          e.preventDefault();
-          setRemoveTarget(null);
-        }}
-        onClick={(e) => handleBackdropClick(e, () => setRemoveTarget(null))}
-      >
-        {removeTarget && (
-          <div>
-            <div className="dialog-header">
-              <h2 id="remove-drv-title" className="dialog-title">{t.drivers.removeTitle}</h2>
-              <button
-                type="button"
-                className="dialog-close"
-                aria-label={t.drivers.close}
-                onClick={() => setRemoveTarget(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="dialog-body">
-              <p className="dialog-text">{t.drivers.removeBody(removeTarget.name)}</p>
-            </div>
-            <div className="dialog-actions">
-              <button type="button" className="btn btn-outline" onClick={() => setRemoveTarget(null)}>
-                {t.drivers.cancel}
-              </button>
-              <button type="button" className="btn btn-danger-solid" onClick={handleConfirmRemove}>
-                {t.drivers.confirmRemove}
-              </button>
-            </div>
-          </div>
         )}
       </dialog>
     </div>

@@ -39,25 +39,20 @@ function badgeClass(status: QueueStatus): string {
 interface ApprovalsPageProps {
   pending: PendingDeparture[];
   flagged: FlaggedDeparture[];
-  onApprovePending: (id: string) => void;
   onUpdateFlag: (
     id: string,
     outcome: 'resolved' | 'escalated',
     reasonCode: CorrectionReasonCode,
     note: string,
-  ) => void;
+  ) => Promise<void>;
 }
 
-export function ApprovalsPage({
-  pending,
-  flagged,
-  onApprovePending,
-  onUpdateFlag,
-}: ApprovalsPageProps) {
+export function ApprovalsPage({ pending, flagged, onUpdateFlag }: ApprovalsPageProps) {
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [drawerItemId, setDrawerItemId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
 
   const drawerItem = drawerItemId ? flagged.find((f) => f.id === drawerItemId) ?? null : null;
 
@@ -91,7 +86,7 @@ export function ApprovalsPage({
       driverName: p.driverName,
       plateNo: p.plateNo,
       timeText: `${t.approvals.scheduledPrefix} ${p.scheduledAt}`,
-      subText: `${t.approvals.seatsLabel(p.seatsBooked, p.seatsTotal)} · ${p.operatorName}`,
+      subText: `${t.approvals.seatsLabel(p.seatsBooked, p.seatsTotal)}`,
       approvedAt: p.approvedAt,
     })),
   ].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
@@ -125,6 +120,20 @@ export function ApprovalsPage({
     return t.approvals.statusResolved;
   };
 
+  const handleSubmitCorrection = async (
+    id: string,
+    outcome: 'resolved' | 'escalated',
+    reasonCode: CorrectionReasonCode,
+    note: string,
+  ) => {
+    setActionError('');
+    try {
+      await onUpdateFlag(id, outcome, reasonCode, note);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save correction.');
+    }
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -133,6 +142,12 @@ export function ApprovalsPage({
           <p className="page-subtitle">{t.approvals.subtitle}</p>
         </div>
       </div>
+
+      {actionError && (
+        <div className="login-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       <div className="stat-strip">
         <div className="stat-chip">
@@ -235,20 +250,6 @@ export function ApprovalsPage({
                       </span>
                     </td>
                     <td>
-                      {row.status === 'pending' && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => onApprovePending(row.id)}
-                        >
-                          {t.approvals.actionApprove}
-                        </button>
-                      )}
-                      {row.status === 'approved' && (
-                        <span className="cell-subtext nowrap">
-                          {t.approvals.approvedAtLabel(row.approvedAt ?? '')}
-                        </span>
-                      )}
                       {row.status === 'flagged' && row.flagItem && (
                         <button
                           type="button"
@@ -267,6 +268,9 @@ export function ApprovalsPage({
                           {t.approvals.actionViewAudit}
                         </button>
                       )}
+                      {(row.status === 'pending' || row.status === 'approved') && (
+                        <span className="cell-subtext nowrap">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -280,7 +284,7 @@ export function ApprovalsPage({
         key={drawerItem?.id ?? 'closed'}
         item={drawerItem}
         onClose={() => setDrawerItemId(null)}
-        onSubmit={onUpdateFlag}
+        onSubmit={handleSubmitCorrection}
       />
     </div>
   );

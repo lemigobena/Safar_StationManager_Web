@@ -1,52 +1,129 @@
-import type { OperatorAccount, StationDriver, StationVehicle } from '../types';
+import type { CapabilityStatus, OperatorAccount, StationDriver, StationVehicle } from '../types';
+import { apiRequest } from './client';
 
-export const INITIAL_OPERATORS: OperatorAccount[] = [
-  { id: 'op-101', name: 'Abebe Tadesse', email: 'abebe.op@safar.gov.et', phone: '+251911223344', isActive: true },
-  { id: 'op-102', name: 'Tigist Alemayehu', email: 'tigist.op@safar.gov.et', phone: '+251922334455', isActive: true },
-  {
-    id: 'op-103',
-    name: 'Dawit Teshome',
-    email: 'dawit.op@safar.gov.et',
-    phone: '+251933445566',
-    isActive: false,
-    suspendedReason: 'Shift handover pending review',
-  },
-];
+export interface OverviewResponse {
+  stationId: string;
+  stationName: string;
+  kpis: {
+    departuresToday: number;
+    tripQueueCount: number;
+    pendingApprovals: number;
+    openFlaggedTrips: number;
+    resolvedFlaggedTrips: number;
+    escalatedFlaggedTrips: number;
+    dailyRevenueEtb: number;
+    onTimeRatePct: number;
+    occupancyRatePct: number;
+    operators: { total: number; active: number; suspended: number };
+    vehicles: { total: number; passed: number; pending: number; suspended: number };
+  };
+  flaggedTrips: Array<{
+    id: string;
+    tripId: string;
+    route: string;
+    driverName: string;
+    plateNo: string;
+    departedAt: string;
+    resolved: boolean;
+    resolutionStatus: 'open' | 'resolved' | 'escalated';
+    reason?: string;
+  }>;
+}
 
-export const INITIAL_STATION_DRIVERS: StationDriver[] = [
-  { id: 'drv-1', name: 'Dawit Bekele', nationalId: 'FIN-8841-2094', licenseNo: 'ETH-DL-90211', plateNo: 'AA-3-48210', tripsCompleted: 28 },
-  { id: 'drv-2', name: 'Kebede Alemu', nationalId: 'FIN-3319-7742', licenseNo: 'ETH-DL-44120', plateNo: 'OR-3-19044', tripsCompleted: 41 },
-  { id: 'drv-3', name: 'Tola Gemechu', nationalId: 'FIN-5520-1183', licenseNo: 'ETH-DL-77812', plateNo: 'OR-2-77412', tripsCompleted: 15 },
-];
+interface BackendOperator {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  isActive: boolean;
+  suspendedReason?: string;
+}
 
-export const INITIAL_VEHICLES: StationVehicle[] = [
-  {
-    id: 'veh-1',
-    plateNo: 'AA-3-48210',
-    model: 'Toyota Hiace (Minibus)',
-    capacity: 15,
-    driverName: 'Dawit Bekele',
-    capabilityStatus: 'passed',
-    lastInspection: '2026-12-18',
-  },
-  {
-    id: 'veh-2',
-    plateNo: 'OR-3-19044',
-    model: 'Isuzu NPR Bus',
-    capacity: 28,
-    driverName: 'Kebede Alemu',
-    capabilityStatus: 'pending',
-    lastInspection: '2026-11-30',
-    notes: 'Scheduled for annual brake check',
-  },
-  {
-    id: 'veh-3',
-    plateNo: 'OR-2-77412',
-    model: 'Yutong Intercity Coach',
-    capacity: 45,
-    driverName: 'Tola Gemechu',
-    capabilityStatus: 'suspended',
-    lastInspection: '2026-12-10',
-    notes: 'Rear tire wear — replacement required',
-  },
-];
+interface BackendDriver {
+  id: string;
+  name: string;
+  nationalId: string;
+  licenseNo: string;
+  plateNo: string;
+}
+
+export async function fetchOverview(): Promise<OverviewResponse> {
+  return apiRequest<OverviewResponse>('/api/station-managers/overview');
+}
+
+export async function fetchOperators(): Promise<OperatorAccount[]> {
+  const res = await apiRequest<{ items: BackendOperator[]; total: number }>('/api/station-managers/operators');
+  return res.items.map((op) => ({
+    id: op.id,
+    name: op.name,
+    email: op.email,
+    phone: op.phone,
+    isActive: op.isActive,
+    ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
+  }));
+}
+
+export async function createOperator(input: {
+  name: string;
+  email: string;
+  phone: string;
+}): Promise<OperatorAccount> {
+  const op = await apiRequest<BackendOperator>('/api/station-managers/operators', {
+    method: 'POST',
+    body: input,
+  });
+  return {
+    id: op.id,
+    name: op.name,
+    email: op.email,
+    phone: op.phone,
+    isActive: op.isActive,
+    ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
+  };
+}
+
+export async function updateOperator(
+  id: string,
+  input: { isActive?: boolean; suspendedReason?: string },
+): Promise<OperatorAccount> {
+  const op = await apiRequest<BackendOperator>(`/api/station-managers/operators/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: input,
+  });
+  return {
+    id: op.id,
+    name: op.name,
+    email: op.email,
+    phone: op.phone,
+    isActive: op.isActive,
+    ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
+  };
+}
+
+export async function fetchDrivers(): Promise<StationDriver[]> {
+  const res = await apiRequest<{ items: BackendDriver[]; total: number }>('/api/drivers');
+  return res.items.map((d) => ({
+    id: d.id,
+    name: d.name,
+    nationalId: d.nationalId,
+    licenseNo: d.licenseNo,
+    plateNo: d.plateNo,
+    tripsCompleted: 0,
+  }));
+}
+
+export async function fetchVehicles(): Promise<StationVehicle[]> {
+  const res = await apiRequest<{ items: StationVehicle[]; total: number }>('/api/vehicles');
+  return res.items;
+}
+
+export async function updateVehicleCapability(
+  id: string,
+  capabilityStatus: CapabilityStatus,
+  notes?: string,
+): Promise<StationVehicle> {
+  return apiRequest<StationVehicle>(`/api/vehicles/${encodeURIComponent(id)}/capability`, {
+    method: 'PATCH',
+    body: { capabilityStatus, ...(notes ? { notes } : {}) },
+  });
+}

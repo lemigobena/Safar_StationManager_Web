@@ -1,14 +1,23 @@
 import { Link } from 'react-router-dom';
-import { STATION_ANALYTICS } from '../api/reports.api';
+import type { OverviewResponse } from '../api/station.api';
 import { useLanguage } from '../i18n/useLanguage';
 import type { FlaggedDeparture } from '../types';
 
-export function DashboardPage({ flagged }: { flagged: FlaggedDeparture[] }) {
+interface DashboardPageProps {
+  overview: OverviewResponse | null;
+  flagged: FlaggedDeparture[];
+}
+
+export function DashboardPage({ overview, flagged }: DashboardPageProps) {
   const { t } = useLanguage();
   const openFlags = flagged.filter(
     (f) => (f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open')) === 'open',
   );
   const recentFlags = flagged.slice(0, 5);
+
+  const departuresToday = overview?.kpis.departuresToday ?? 0;
+  const dailyRevenueEtb = overview?.kpis.dailyRevenueEtb ?? 0;
+  const onTimeRatePct = overview?.kpis.onTimeRatePct ?? 0;
 
   return (
     <div>
@@ -63,7 +72,7 @@ export function DashboardPage({ flagged }: { flagged: FlaggedDeparture[] }) {
       <div className="kpi-grid">
         <div className="card">
           <div className="kpi-label">{t.dashboard.kpiDepartures}</div>
-          <div className="kpi-value">{STATION_ANALYTICS.departuresToday}</div>
+          <div className="kpi-value">{departuresToday}</div>
           <div className="kpi-hint">{t.dashboard.kpiDeparturesHint}</div>
         </div>
         <div className={`card${openFlags.length > 0 ? ' kpi-card-flagged' : ''}`}>
@@ -75,12 +84,12 @@ export function DashboardPage({ flagged }: { flagged: FlaggedDeparture[] }) {
         </div>
         <div className="card">
           <div className="kpi-label">{t.dashboard.kpiRevenue}</div>
-          <div className="kpi-value">{STATION_ANALYTICS.dailyRevenueEtb.toLocaleString()} ETB</div>
+          <div className="kpi-value">{dailyRevenueEtb.toLocaleString()} ETB</div>
           <div className="kpi-hint">{t.dashboard.kpiRevenueHint}</div>
         </div>
         <div className="card">
           <div className="kpi-label">{t.dashboard.kpiOnTime}</div>
-          <div className="kpi-value">{STATION_ANALYTICS.onTimeRatePct}%</div>
+          <div className="kpi-value">{onTimeRatePct}%</div>
           <div className="kpi-hint">{t.dashboard.kpiOnTimeHint}</div>
         </div>
       </div>

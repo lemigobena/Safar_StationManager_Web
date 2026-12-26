@@ -6,9 +6,8 @@ type StatusFilter = 'all' | 'active' | 'suspended';
 
 interface OperatorsPageProps {
   operators: OperatorAccount[];
-  onAdd: (op: Omit<OperatorAccount, 'id' | 'isActive' | 'suspendedReason'>) => void;
-  onToggleStatus: (id: string, isActive: boolean, reason?: string) => void;
-  onDelete: (id: string) => void;
+  onAdd: (op: Omit<OperatorAccount, 'id' | 'isActive' | 'suspendedReason'>) => Promise<void>;
+  onToggleStatus: (id: string, isActive: boolean, reason?: string) => Promise<void>;
 }
 
 const ETH_PHONE_RE = /^(?:\+251|0)[79]\d{8}$/;
@@ -18,6 +17,7 @@ interface FormErrors {
   name?: string;
   email?: string;
   phone?: string;
+  form?: string;
 }
 
 function normalizePhone(raw: string): string {
@@ -28,7 +28,7 @@ function handleBackdropClick(e: MouseEvent<HTMLDialogElement>, close: () => void
   if (e.target === e.currentTarget) close();
 }
 
-export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: OperatorsPageProps) {
+export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPageProps) {
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -38,14 +38,14 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const [statusTarget, setStatusTarget] = useState<OperatorAccount | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
-  const [removeTarget, setRemoveTarget] = useState<OperatorAccount | null>(null);
+  const [statusError, setStatusError] = useState('');
 
   const addDialogRef = useRef<HTMLDialogElement>(null);
   const statusDialogRef = useRef<HTMLDialogElement>(null);
-  const removeDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = addDialogRef.current;
@@ -60,13 +60,6 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
     if (statusTarget && !dialog.open) dialog.showModal();
     if (!statusTarget && dialog.open) dialog.close();
   }, [statusTarget]);
-
-  useEffect(() => {
-    const dialog = removeDialogRef.current;
-    if (!dialog) return;
-    if (removeTarget && !dialog.open) dialog.showModal();
-    if (!removeTarget && dialog.open) dialog.close();
-  }, [removeTarget]);
 
   const activeCount = operators.filter((o) => o.isActive).length;
   const suspendedCount = operators.length - activeCount;
@@ -96,7 +89,7 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
     setErrors({});
   };
 
-  const handleAddSubmit = (e: FormEvent) => {
+  const handleAddSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
@@ -120,30 +113,40 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
       return;
     }
 
-    onAdd({ name: cleanName, email: cleanEmail, phone: cleanPhone });
-    closeAddModal();
+    setSubmitting(true);
+    try {
+      await onAdd({ name: cleanName, email: cleanEmail, phone: cleanPhone });
+      closeAddModal();
+    } catch (err) {
+      setErrors({ form: err instanceof Error ? err.message : 'Failed to create operator.' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const openStatusModal = (op: OperatorAccount) => {
     setSuspendReason('');
+    setStatusError('');
     setStatusTarget(op);
   };
 
-  const handleConfirmStatus = (e: FormEvent) => {
+  const handleConfirmStatus = async (e: FormEvent) => {
     e.preventDefault();
     if (!statusTarget) return;
-    if (statusTarget.isActive) {
-      onToggleStatus(statusTarget.id, false, suspendReason.trim() || undefined);
-    } else {
-      onToggleStatus(statusTarget.id, true);
+    setSubmitting(true);
+    setStatusError('');
+    try {
+      if (statusTarget.isActive) {
+        await onToggleStatus(statusTarget.id, false, suspendReason.trim() || undefined);
+      } else {
+        await onToggleStatus(statusTarget.id, true);
+      }
+      setStatusTarget(null);
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Failed to update operator status.');
+    } finally {
+      setSubmitting(false);
     }
-    setStatusTarget(null);
-  };
-
-  const handleConfirmRemove = () => {
-    if (!removeTarget) return;
-    onDelete(removeTarget.id);
-    setRemoveTarget(null);
   };
 
   return (
@@ -250,13 +253,6 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
                         >
                           {op.isActive ? t.operators.actionSuspend : t.operators.actionReactivate}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          onClick={() => setRemoveTarget(op)}
-                        >
-                          {t.operators.actionRemove}
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -289,6 +285,12 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
           </div>
 
           <div className="dialog-body">
+            {errors.form && (
+              <div className="login-error" role="alert">
+                {errors.form}
+              </div>
+            )}
+
             <div className="form-group">
               <label htmlFor="op-name">{t.operators.nameLabel}</label>
               <input
@@ -363,7 +365,7 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
             <button type="button" className="btn btn-outline" onClick={closeAddModal}>
               {t.operators.cancel}
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
               {t.operators.createBtn}
             </button>
           </div>
@@ -396,6 +398,11 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
               </button>
             </div>
             <div className="dialog-body">
+              {statusError && (
+                <div className="login-error" role="alert">
+                  {statusError}
+                </div>
+              )}
               <p className="dialog-text">
                 {statusTarget.isActive
                   ? t.operators.suspendModalBody(statusTarget.name)
@@ -421,50 +428,13 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus, onDelete }: Op
               </button>
               <button
                 type="submit"
+                disabled={submitting}
                 className={`btn ${statusTarget.isActive ? 'btn-amber' : 'btn-primary'}`}
               >
                 {statusTarget.isActive ? t.operators.confirmSuspend : t.operators.confirmReactivate}
               </button>
             </div>
           </form>
-        )}
-      </dialog>
-
-      {/* Remove Operator Confirmation Modal */}
-      <dialog
-        ref={removeDialogRef}
-        aria-labelledby="remove-op-title"
-        onCancel={(e) => {
-          e.preventDefault();
-          setRemoveTarget(null);
-        }}
-        onClick={(e) => handleBackdropClick(e, () => setRemoveTarget(null))}
-      >
-        {removeTarget && (
-          <div>
-            <div className="dialog-header">
-              <h2 id="remove-op-title" className="dialog-title">{t.operators.removeModalTitle}</h2>
-              <button
-                type="button"
-                className="dialog-close"
-                aria-label={t.operators.close}
-                onClick={() => setRemoveTarget(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="dialog-body">
-              <p className="dialog-text">{t.operators.removeModalBody(removeTarget.name)}</p>
-            </div>
-            <div className="dialog-actions">
-              <button type="button" className="btn btn-outline" onClick={() => setRemoveTarget(null)}>
-                {t.operators.cancel}
-              </button>
-              <button type="button" className="btn btn-danger-solid" onClick={handleConfirmRemove}>
-                {t.operators.confirmRemove}
-              </button>
-            </div>
-          </div>
         )}
       </dialog>
     </div>

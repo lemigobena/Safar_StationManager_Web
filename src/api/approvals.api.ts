@@ -1,55 +1,60 @@
-import type { FlaggedDeparture, PendingDeparture } from '../types';
+import type { CorrectionReasonCode, FlaggedDeparture, PendingDeparture } from '../types';
+import { apiRequest } from './client';
 
-export const INITIAL_FLAGGED: FlaggedDeparture[] = [
-  {
-    id: 'flg-1',
-    tripId: 'TRP-2026-077',
-    route: 'Addis Ababa → Ziway',
-    driverName: 'Berhanu Tesfaye',
-    plateNo: 'AA-3-51209',
-    departedAt: '06:40',
-    resolved: false,
-    resolutionStatus: 'open',
-  },
-  {
-    id: 'flg-2',
-    tripId: 'TRP-2026-064',
-    route: 'Addis Ababa → Ambo',
-    driverName: 'Yonas Desta',
-    plateNo: 'OR-3-88310',
-    departedAt: 'Yesterday 15:10',
-    resolved: true,
-    resolutionStatus: 'resolved',
-    reasonCode: 'operator_missed',
-    correctionNote: 'Post-departure audit logged; driver cautioned.',
-    reviewedAt: 'Yesterday 16:05',
-    reviewedBy: 'Mekdes Hailu',
-  },
-];
+interface BackendTrip {
+  id: string;
+  route: string;
+  driverName: string;
+  plateNo: string;
+  plannedDeparture: string;
+  bookedSeats: number;
+  capacity: number;
+  status: string;
+  stationId: string;
+  isFlagged: boolean;
+}
 
-export const INITIAL_PENDING_DEPARTURES: PendingDeparture[] = [
-  {
-    id: 'pnd-1',
-    tripId: 'TRP-2026-083',
-    route: 'Addis Ababa → Hawassa',
-    driverName: 'Dawit Bekele',
-    plateNo: 'AA-3-48210',
-    scheduledAt: '10:30',
-    operatorName: 'Abebe Tadesse',
-    seatsBooked: 13,
-    seatsTotal: 15,
-    status: 'pending',
+export async function fetchFlaggedDepartures(): Promise<FlaggedDeparture[]> {
+  const res = await apiRequest<{ items: FlaggedDeparture[]; total: number }>('/api/approvals/flagged');
+  return res.items;
+}
+
+export async function fetchPendingDepartures(stationId: string): Promise<PendingDeparture[]> {
+  const res = await apiRequest<{ items: BackendTrip[]; total: number }>('/api/trips');
+  return res.items
+    .filter((trip) => trip.stationId === stationId && !trip.isFlagged && (trip.status === 'Announced' || trip.status === 'Approved' || trip.status === 'Boarding'))
+    .map((trip) => ({
+      id: trip.id,
+      tripId: trip.id,
+      route: trip.route,
+      driverName: trip.driverName,
+      plateNo: trip.plateNo,
+      scheduledAt: trip.plannedDeparture,
+      operatorName: 'Station Desk',
+      seatsBooked: trip.bookedSeats,
+      seatsTotal: trip.capacity,
+      status: trip.status === 'Announced' ? 'pending' : 'approved',
+    }));
+}
+
+export async function submitFlagCorrection(
+  tripId: string,
+  input: {
+    outcome: 'resolved' | 'escalated';
+    reasonCode: CorrectionReasonCode;
+    note: string;
   },
-  {
-    id: 'pnd-2',
-    tripId: 'TRP-2026-085',
-    route: 'Addis Ababa → Adama',
-    driverName: 'Kebede Alemu',
-    plateNo: 'OR-3-19044',
-    scheduledAt: '11:15',
-    operatorName: 'Tigist Alemayehu',
-    seatsBooked: 24,
-    seatsTotal: 28,
-    status: 'pending',
-  },
-];
+): Promise<{
+  id: string;
+  tripId: string;
+  outcome: 'resolved' | 'escalated';
+  reasonCode: CorrectionReasonCode;
+  note: string;
+  reviewedByName: string;
+  reviewedAt: string;
+}> {
+  return apiRequest(`/api/approvals/${encodeURIComponent(tripId)}/correct`, {
+    method: 'POST',
+    body: input,
+  });
+}

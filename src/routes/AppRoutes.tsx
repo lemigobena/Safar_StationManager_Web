@@ -1,8 +1,22 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { INITIAL_FLAGGED, INITIAL_PENDING_DEPARTURES } from '../api/approvals.api';
+import {
+  fetchFlaggedDepartures,
+  fetchPendingDepartures,
+  submitFlagCorrection,
+} from '../api/approvals.api';
 import { getStoredSession, loginStationManager, logoutStationManager } from '../api/auth.api';
-import { INITIAL_OPERATORS, INITIAL_STATION_DRIVERS, INITIAL_VEHICLES } from '../api/station.api';
+import { ApiClientError } from '../api/client';
+import {
+  createOperator,
+  fetchDrivers,
+  fetchOperators,
+  fetchOverview,
+  fetchVehicles,
+  updateOperator,
+  updateVehicleCapability,
+  type OverviewResponse,
+} from '../api/station.api';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -13,6 +27,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { OperatorsPage } from '../pages/OperatorsPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import type {
+  CapabilityStatus,
+  CorrectionReasonCode,
   FlaggedDeparture,
   OperatorAccount,
   PendingDeparture,
@@ -23,23 +39,112 @@ import type {
 
 export function AppRoutes() {
   const [user, setUser] = useState<StationManagerUser | null>(() => getStoredSession());
-  const [operators, setOperators] = useState<OperatorAccount[]>(INITIAL_OPERATORS);
-  const [drivers, setDrivers] = useState<StationDriver[]>(INITIAL_STATION_DRIVERS);
-  const [vehicles, setVehicles] = useState<StationVehicle[]>(INITIAL_VEHICLES);
-  const [pendingDepartures, setPendingDepartures] = useState<PendingDeparture[]>(INITIAL_PENDING_DEPARTURES);
-  const [flagged, setFlagged] = useState<FlaggedDeparture[]>(INITIAL_FLAGGED);
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [operators, setOperators] = useState<OperatorAccount[]>([]);
+  const [drivers, setDrivers] = useState<StationDriver[]>([]);
+  const [vehicles, setVehicles] = useState<StationVehicle[]>([]);
+  const [pendingDepartures, setPendingDepartures] = useState<PendingDeparture[]>([]);
+  const [flagged, setFlagged] = useState<FlaggedDeparture[]>([]);
+  const [loadError, setLoadError] = useState('');
+
+  const handleLogout = useCallback(() => {
+    logoutStationManager();
+    setUser(null);
+    setOverview(null);
+    setOperators([]);
+    setDrivers([]);
+    setVehicles([]);
+    setPendingDepartures([]);
+    setFlagged([]);
+    setLoadError('');
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    Promise.all([
+      fetchOverview(),
+      fetchOperators(),
+      fetchDrivers(),
+      fetchVehicles(),
+      fetchFlaggedDepartures(),
+      fetchPendingDepartures(user.stationId),
+    ])
+      .then(([ov, ops, drvs, vehs, flgs, pend]) => {
+        if (cancelled) return;
+        setLoadError('');
+        setOverview(ov);
+        setOperators(ops);
+        setDrivers(drvs);
+        setVehicles(vehs);
+        setFlagged(flgs);
+        setPendingDepartures(pend);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setLoadError(err instanceof Error ? err.message : 'Unable to load station data.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, handleLogout]);
 
   const openFlagsCount = flagged.filter(
     (f) => (f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open')) === 'open',
   ).length;
 
-  const handleLogin = (email: string, remember: boolean) => {
-    setUser(loginStationManager(email, remember));
+  const handleLogin = async (email: string, password: string, remember: boolean) => {
+    const loggedIn = await loginStationManager(email, password, remember);
+    setUser(loggedIn);
   };
 
-  const handleLogout = () => {
-    logoutStationManager();
-    setUser(null);
+  const handleAddOperator = async (op: Omit<OperatorAccount, 'id' | 'isActive' | 'suspendedReason'>) => {
+    const created = await createOperator(op);
+    setOperators((prev) => [created, ...prev]);
+  };
+
+  const handleToggleOperatorStatus = async (id: string, isActive: boolean, reason?: string) => {
+    const updated = await updateOperator(id, {
+      isActive,
+      ...(reason ? { suspendedReason: reason } : {}),
+    });
+    setOperators((prev) => prev.map((o) => (o.id === id ? updated : o)));
+  };
+
+  const handleUpdateVehicle = async (id: string, capabilityStatus: CapabilityStatus, notes?: string) => {
+    const updated = await updateVehicleCapability(id, capabilityStatus, notes);
+    setVehicles((prev) => prev.map((v) => (v.id === id ? updated : v)));
+  };
+
+  const handleUpdateFlag = async (
+    id: string,
+    outcome: 'resolved' | 'escalated',
+    reasonCode: CorrectionReasonCode,
+    note: string,
+  ) => {
+    const saved = await submitFlagCorrection(id, { outcome, reasonCode, note });
+    setFlagged((prev) =>
+      prev.map((f) =>
+        f.id === id
+          ? {
+              ...f,
+              resolved: true,
+              resolutionStatus: saved.outcome,
+              reasonCode: saved.reasonCode,
+              correctionNote: saved.note,
+              reviewedBy: saved.reviewedByName,
+              reviewedAt: saved.reviewedAt,
+            }
+          : f,
+      ),
+    );
+    if (user) {
+      void fetchOverview().then(setOverview).catch(() => undefined);
+    }
   };
 
   return (
@@ -63,23 +168,26 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<DashboardPage flagged={flagged} />} />
+            <Route
+              index
+              element={
+                <>
+                  {loadError && (
+                    <div className="login-error" role="alert">
+                      {loadError}
+                    </div>
+                  )}
+                  <DashboardPage overview={overview} flagged={flagged} />
+                </>
+              }
+            />
             <Route
               path="operators"
               element={
                 <OperatorsPage
                   operators={operators}
-                  onAdd={(op) => setOperators((p) => [{ ...op, id: `op-${Date.now()}`, isActive: true }, ...p])}
-                  onToggleStatus={(id, isActive, reason) =>
-                    setOperators((p) =>
-                      p.map((o) =>
-                        o.id === id
-                          ? { ...o, isActive, suspendedReason: isActive ? undefined : reason }
-                          : o,
-                      ),
-                    )
-                  }
-                  onDelete={(id) => setOperators((p) => p.filter((o) => o.id !== id))}
+                  onAdd={handleAddOperator}
+                  onToggleStatus={handleToggleOperatorStatus}
                 />
               }
             />
@@ -89,17 +197,7 @@ export function AppRoutes() {
                 <DriversVehiclesPage
                   drivers={drivers}
                   vehicles={vehicles}
-                  onDeleteDriver={(id) => setDrivers((p) => p.filter((d) => d.id !== id))}
-                  onUpdateVehicleCapability={(id, capabilityStatus, notes) => {
-                    const today = new Date().toISOString().slice(0, 10);
-                    setVehicles((p) =>
-                      p.map((v) =>
-                        v.id === id
-                          ? { ...v, capabilityStatus, lastInspection: today, notes }
-                          : v,
-                      ),
-                    );
-                  }}
+                  onUpdateVehicleCapability={handleUpdateVehicle}
                 />
               }
             />
@@ -109,32 +207,7 @@ export function AppRoutes() {
                 <ApprovalsPage
                   pending={pendingDepartures}
                   flagged={flagged}
-                  onApprovePending={(id) => {
-                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-                    setPendingDepartures((p) =>
-                      p.map((d) => (d.id === id ? { ...d, status: 'approved', approvedAt: time } : d)),
-                    );
-                  }}
-                  onUpdateFlag={(id, outcome, reasonCode, note) => {
-                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-                    const reviewedAt = `Today ${time}`;
-                    const reviewedBy = user?.name ?? 'Station Manager';
-                    setFlagged((p) =>
-                      p.map((f) =>
-                        f.id === id
-                          ? {
-                              ...f,
-                              resolved: true,
-                              resolutionStatus: outcome,
-                              reasonCode,
-                              correctionNote: note,
-                              reviewedAt,
-                              reviewedBy,
-                            }
-                          : f,
-                      ),
-                    );
-                  }}
+                  onUpdateFlag={handleUpdateFlag}
                 />
               }
             />

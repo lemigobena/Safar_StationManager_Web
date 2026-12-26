@@ -1,23 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { MOCK_STATION_MANAGER } from '../api/client';
+import { DEMO_MANAGER_EMAIL } from '../api/client';
 import { useLanguage } from '../i18n/useLanguage';
 import type { Language } from '../types';
 
 const LANG_OPTIONS: Language[] = ['EN', 'AM', 'AO'];
 
 interface LoginPageProps {
-  onLogin: (email: string, remember: boolean) => void;
+  onLogin: (email: string, password: string, remember: boolean) => Promise<void>;
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
   const { lang, setLang, t } = useLanguage();
-  const [email, setEmail] = useState(MOCK_STATION_MANAGER.email);
+  const [email, setEmail] = useState(DEMO_MANAGER_EMAIL);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
@@ -29,7 +30,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       return;
     }
     setError('');
-    onLogin(trimmed, remember);
+    setSubmitting(true);
+    try {
+      await onLogin(trimmed, password, remember);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -122,12 +130,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <span>{t.login.rememberMe}</span>
         </label>
 
-        <button type="submit" className="btn btn-primary login-submit">
-          {t.login.submit}
+        <button type="submit" className="btn btn-primary login-submit" disabled={submitting}>
+          {submitting ? '…' : t.login.submit}
         </button>
 
         <p className="login-hint">
-          {t.login.demoNote} <span className="mono">{MOCK_STATION_MANAGER.email}</span>
+          {t.login.demoNote} <span className="mono">{DEMO_MANAGER_EMAIL}</span> / <span className="mono">safar-manager-2026</span>
         </p>
       </form>
     </div>

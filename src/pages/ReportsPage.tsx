@@ -1,107 +1,88 @@
-import { useState } from 'react';
-import { DAILY_STATION_REPORTS } from '../api/reports.api';
+import { useEffect, useState } from 'react';
+import {
+  exportStationReportCsv,
+  fetchStationReport,
+  type StationReportResponse,
+} from '../api/reports.api';
 import { useLanguage } from '../i18n/useLanguage';
-import type { DailyStationReport } from '../types';
 
 type RangePreset = '7' | '14' | 'all' | 'custom';
 
-function escapeCsvCell(value: string | number): string {
-  const str = String(value);
-  if (/[",\n]/.test(str)) {
-    return `"${str.replaceAll('"', '""')}"`;
-  }
-  return str;
-}
-
-function downloadCsv(rows: DailyStationReport[], from: string, to: string) {
-  const headers = [
-    'Date',
-    'Departures',
-    'Seats Sold',
-    'Capacity',
-    'Occupancy (%)',
-    'Revenue (ETB)',
-    'Flagged',
-    'On-Time Rate (%)',
-  ];
-  const lines = [
-    headers.map(escapeCsvCell).join(','),
-    ...rows.map((r) => {
-      const occ = r.capacity > 0 ? Math.round((r.seatsSold / r.capacity) * 100) : 0;
-      return [
-        r.date,
-        r.departures,
-        r.seatsSold,
-        r.capacity,
-        occ,
-        r.revenueEtb,
-        r.flagged,
-        r.onTimeRatePct,
-      ]
-        .map(escapeCsvCell)
-        .join(',');
-    }),
-  ];
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `safar-station-report-${from || 'start'}-to-${to || 'end'}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-const LATEST_DATE = DAILY_STATION_REPORTS[0]?.date ?? '2026-12-26';
-const DEFAULT_7_START = DAILY_STATION_REPORTS[Math.min(6, DAILY_STATION_REPORTS.length - 1)]?.date ?? LATEST_DATE;
-const EARLIEST_DATE = DAILY_STATION_REPORTS[DAILY_STATION_REPORTS.length - 1]?.date ?? LATEST_DATE;
+const DEFAULT_END = '2026-12-26';
+const DEFAULT_7_START = '2026-12-20';
+const DEFAULT_14_START = '2026-12-13';
 
 export function ReportsPage() {
   const { t } = useLanguage();
   const [preset, setPreset] = useState<RangePreset>('7');
   const [fromDate, setFromDate] = useState(DEFAULT_7_START);
-  const [toDate, setToDate] = useState(LATEST_DATE);
+  const [toDate, setToDate] = useState(DEFAULT_END);
+  const [report, setReport] = useState<StationReportResponse | null>(null);
+  const [loadedKey, setLoadedKey] = useState('');
+  const [error, setError] = useState('');
 
   const isRangeInvalid = Boolean(fromDate && toDate && fromDate > toDate);
+  const fromParam = preset === 'all' ? undefined : fromDate;
+  const toParam = preset === 'all' ? undefined : toDate;
+  const requestKey = `${fromParam ?? ''}|${toParam ?? ''}`;
+  const loading = !isRangeInvalid && loadedKey !== requestKey;
 
-  const filtered = isRangeInvalid
-    ? []
-    : DAILY_STATION_REPORTS.filter((row) => {
-        if (fromDate && row.date < fromDate) return false;
-        if (toDate && row.date > toDate) return false;
-        return true;
+  useEffect(() => {
+    if (isRangeInvalid) {
+      return;
+    }
+    let cancelled = false;
+    fetchStationReport(fromParam, toParam)
+      .then((data) => {
+        if (!cancelled) {
+          setError('');
+          setReport(data);
+          setLoadedKey(requestKey);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load reports.');
+          setLoadedKey(requestKey);
+        }
       });
+    return () => {
+      cancelled = true;
+    };
+  }, [fromParam, toParam, requestKey, isRangeInvalid]);
 
-  const totals = filtered.reduce(
-    (acc, r) => ({
-      departures: acc.departures + r.departures,
-      seatsSold: acc.seatsSold + r.seatsSold,
-      capacity: acc.capacity + r.capacity,
-      revenueEtb: acc.revenueEtb + r.revenueEtb,
-      flagged: acc.flagged + r.flagged,
-      onTimeSum: acc.onTimeSum + r.onTimeRatePct,
-    }),
-    { departures: 0, seatsSold: 0, capacity: 0, revenueEtb: 0, flagged: 0, onTimeSum: 0 },
-  );
+  const rows = isRangeInvalid ? [] : report?.rows ?? [];
+  const totals = isRangeInvalid || !report
+    ? { days: 0, departures: 0, seatsSold: 0, capacity: 0, occupancyRatePct: 0, revenueEtb: 0, flagged: 0, onTimeRatePct: 0 }
+    : report.totals;
 
-  const avgOccupancy = totals.capacity > 0 ? Math.round((totals.seatsSold / totals.capacity) * 100) : 0;
-  const avgOnTime = filtered.length > 0 ? Math.round(totals.onTimeSum / filtered.length) : 0;
-
-  const chartRows = [...filtered].reverse();
+  const chartRows = [...rows].reverse();
   const maxRevenue = Math.max(...chartRows.map((r) => r.revenueEtb), 1);
 
   const applyPreset = (next: '7' | '14' | 'all') => {
     setPreset(next);
-    setToDate(LATEST_DATE);
     if (next === '7') {
       setFromDate(DEFAULT_7_START);
+      setToDate(DEFAULT_END);
+    } else if (next === '14') {
+      setFromDate(DEFAULT_14_START);
+      setToDate(DEFAULT_END);
     } else {
-      setFromDate(EARLIEST_DATE);
+      setFromDate('');
+      setToDate('');
     }
   };
 
-  const canExport = !isRangeInvalid && filtered.length > 0;
+  const canExport = !isRangeInvalid && !loading && rows.length > 0;
+
+  const handleExportCsv = async () => {
+    setError('');
+    try {
+      await exportStationReportCsv(fromDate || undefined, toDate || undefined);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'CSV export failed.');
+    }
+  };
 
   return (
     <div className="reports-page">
@@ -109,14 +90,16 @@ export function ReportsPage() {
         <div>
           <h1 className="page-title">{t.reports.title}</h1>
           <p className="page-subtitle">{t.reports.subtitle}</p>
-          <p className="print-only print-meta">{t.reports.printRange(fromDate, toDate)}</p>
+          <p className="print-only print-meta">
+            {t.reports.printRange(report?.from ?? fromDate, report?.to ?? toDate)}
+          </p>
         </div>
         <div className="action-group no-print">
           <button
             type="button"
             className="btn btn-outline"
             disabled={!canExport}
-            onClick={() => downloadCsv(filtered, fromDate, toDate)}
+            onClick={handleExportCsv}
           >
             {t.reports.exportCsv}
           </button>
@@ -130,6 +113,12 @@ export function ReportsPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="login-error no-print" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="card report-controls no-print">
         <div className="filter-pills" role="group" aria-label={t.reports.title}>
@@ -201,7 +190,7 @@ export function ReportsPage() {
         <div className="card">
           <div className="kpi-label">{t.reports.kpiDepartures}</div>
           <div className="kpi-value">{totals.departures}</div>
-          <div className="kpi-hint">{t.reports.kpiDeparturesHint(filtered.length)}</div>
+          <div className="kpi-hint">{t.reports.kpiDeparturesHint(totals.days)}</div>
         </div>
         <div className="card">
           <div className="kpi-label">{t.reports.kpiRevenue}</div>
@@ -210,12 +199,12 @@ export function ReportsPage() {
         </div>
         <div className="card">
           <div className="kpi-label">{t.reports.kpiOccupancy}</div>
-          <div className="kpi-value">{avgOccupancy}%</div>
+          <div className="kpi-value">{totals.occupancyRatePct}%</div>
           <div className="kpi-hint">{t.reports.kpiOccupancyHint}</div>
         </div>
         <div className="card">
           <div className="kpi-label">{t.reports.kpiOnTime}</div>
-          <div className="kpi-value">{avgOnTime}%</div>
+          <div className="kpi-value">{totals.onTimeRatePct}%</div>
           <div className="kpi-hint">{t.reports.kpiOnTimeHint}</div>
         </div>
       </div>
@@ -271,14 +260,18 @@ export function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading && rows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="empty-cell">…</td>
+                </tr>
+              ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="empty-cell">
                     {isRangeInvalid ? t.reports.errorDateRange : t.reports.emptyRange}
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => {
+                rows.map((row) => {
                   const occ = row.capacity > 0 ? Math.round((row.seatsSold / row.capacity) * 100) : 0;
                   return (
                     <tr key={row.date}>
@@ -300,7 +293,7 @@ export function ReportsPage() {
                 })
               )}
             </tbody>
-            {filtered.length > 0 && (
+            {rows.length > 0 && (
               <tfoot>
                 <tr className="table-total-row">
                   <td>{t.reports.totalLabel}</td>
@@ -308,10 +301,10 @@ export function ReportsPage() {
                   <td className="tabular">
                     {totals.seatsSold} / {totals.capacity}
                   </td>
-                  <td className="tabular">{avgOccupancy}%</td>
+                  <td className="tabular">{totals.occupancyRatePct}%</td>
                   <td className="tabular">{totals.revenueEtb.toLocaleString()}</td>
                   <td className="tabular">{totals.flagged}</td>
-                  <td className="tabular">{avgOnTime}%</td>
+                  <td className="tabular">{totals.onTimeRatePct}%</td>
                 </tr>
               </tfoot>
             )}

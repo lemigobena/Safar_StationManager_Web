@@ -4,7 +4,9 @@ export interface StationManagerUser {
   id: string;
   name: string;
   station: string;
+  stationId: string;
   email: string;
+  role: 'STATION_MANAGER';
 }
 
 export interface OperatorAccount {
