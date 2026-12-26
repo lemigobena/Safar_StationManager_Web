@@ -110,6 +110,55 @@ export interface Translations {
     confirmRemove: string;
     close: string;
   };
+  drivers: {
+    title: string;
+    subtitle: string;
+    tabDrivers: string;
+    tabVehicles: string;
+    statDrivers: string;
+    statVehicles: string;
+    statPassed: string;
+    statPending: string;
+    statSuspended: string;
+    searchLabel: string;
+    searchDriversPlaceholder: string;
+    searchVehiclesPlaceholder: string;
+    filterAll: string;
+    statusPassed: string;
+    statusPending: string;
+    statusSuspended: string;
+    statusUnlinked: string;
+    colDriver: string;
+    colNationalId: string;
+    colLicense: string;
+    colPlate: string;
+    colTrips: string;
+    colCapability: string;
+    colModel: string;
+    colSeats: string;
+    colAssignedDriver: string;
+    colLastInspection: string;
+    colActions: string;
+    actionView: string;
+    actionRemove: string;
+    actionInspect: string;
+    emptyDrivers: string;
+    emptyVehicles: string;
+    detailTitle: string;
+    detailVehicleStatus: string;
+    removeTitle: string;
+    removeBody: (name: string) => string;
+    confirmRemove: string;
+    inspectTitle: string;
+    inspectSubtitle: (plate: string) => string;
+    inspectStatusLabel: string;
+    inspectNotesLabel: string;
+    inspectNotesPlaceholder: string;
+    errorSuspendNote: string;
+    cancel: string;
+    save: string;
+    close: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -223,6 +272,55 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confirmRemove: 'Remove Operator',
       close: 'Close',
     },
+    drivers: {
+      title: 'Drivers & Vehicles',
+      subtitle: 'Searchable registry of NID-verified drivers, assigned vehicles, and capability checks',
+      tabDrivers: 'Drivers',
+      tabVehicles: 'Vehicles',
+      statDrivers: 'Drivers',
+      statVehicles: 'Vehicles',
+      statPassed: 'Passed',
+      statPending: 'Pending',
+      statSuspended: 'Suspended',
+      searchLabel: 'Search drivers and vehicles',
+      searchDriversPlaceholder: 'Search by driver, NID, license, or plate…',
+      searchVehiclesPlaceholder: 'Search by plate, model, or driver…',
+      filterAll: 'All',
+      statusPassed: 'Passed',
+      statusPending: 'Pending',
+      statusSuspended: 'Suspended',
+      statusUnlinked: 'Unassigned',
+      colDriver: 'Driver',
+      colNationalId: 'National ID',
+      colLicense: 'License',
+      colPlate: 'Plate No.',
+      colTrips: 'Trips',
+      colCapability: 'Capability',
+      colModel: 'Model',
+      colSeats: 'Seats',
+      colAssignedDriver: 'Assigned Driver',
+      colLastInspection: 'Last Inspection',
+      colActions: 'Actions',
+      actionView: 'View',
+      actionRemove: 'Remove',
+      actionInspect: 'Inspect',
+      emptyDrivers: 'No drivers match your search.',
+      emptyVehicles: 'No vehicles match your search or filter.',
+      detailTitle: 'Driver Details',
+      detailVehicleStatus: 'Vehicle Capability',
+      removeTitle: 'Remove Driver',
+      removeBody: (name) => `Remove ${name} from this station registry? This cannot be undone.`,
+      confirmRemove: 'Remove Driver',
+      inspectTitle: 'Vehicle Capability Inspection',
+      inspectSubtitle: (plate) => `Update roadworthiness status for ${plate}`,
+      inspectStatusLabel: 'Capability Status',
+      inspectNotesLabel: 'Inspection Notes',
+      inspectNotesPlaceholder: 'Add inspection summary or defect details…',
+      errorSuspendNote: 'Enter a reason before suspending a vehicle.',
+      cancel: 'Cancel',
+      save: 'Save Status',
+      close: 'Close',
+    },
   },
   AM: {
     htmlLang: 'am',
@@ -334,6 +432,55 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confirmRemove: 'አስወግድ',
       close: 'ዝጋ',
     },
+    drivers: {
+      title: 'ሹፌሮች እና ተሽከርካሪዎች',
+      subtitle: 'የተረጋገጡ ሹፌሮች፣ የተመደቡ ተሽከርካሪዎች እና የብቃት ምርመራ መዝገብ',
+      tabDrivers: 'ሹፌሮች',
+      tabVehicles: 'ተሽከርካሪዎች',
+      statDrivers: 'ሹፌሮች',
+      statVehicles: 'ተሽከርካሪዎች',
+      statPassed: 'ብቁ',
+      statPending: 'በመጠባበቅ ላይ',
+      statSuspended: 'የታገዱ',
+      searchLabel: 'ሹፌሮችን እና ተሽከርካሪዎችን ይፈልጉ',
+      searchDriversPlaceholder: 'በስም፣ በብሔራዊ መታወቂያ፣ በፈቃድ ወይም በሰሌዳ ይፈልጉ…',
+      searchVehiclesPlaceholder: 'በሰሌዳ፣ በሞዴል ወይም በሹፌር ይፈልጉ…',
+      filterAll: 'ሁሉም',
+      statusPassed: 'ብቁ',
+      statusPending: 'በመጠባበቅ ላይ',
+      statusSuspended: 'ታግዷል',
+      statusUnlinked: 'ያልተመደበ',
+      colDriver: 'ሹፌር',
+      colNationalId: 'ብሔራዊ መታወቂያ',
+      colLicense: 'መንጃ ፈቃድ',
+      colPlate: 'ሰሌዳ ቁ.',
+      colTrips: 'ጉዞዎች',
+      colCapability: 'የብቃት ሁኔታ',
+      colModel: 'ሞዴል',
+      colSeats: 'መቀመጫዎች',
+      colAssignedDriver: 'የተመደበ ሹፌር',
+      colLastInspection: 'የመጨረሻ ምርመራ',
+      colActions: 'ተግባራት',
+      actionView: 'ይመልከቱ',
+      actionRemove: 'አስወግድ',
+      actionInspect: 'መርምር',
+      emptyDrivers: 'ከፍለጋዎ ጋር የሚዛመድ ሹፌር የለም።',
+      emptyVehicles: 'ከፍለጋዎ ወይም ከማጣሪያዎ ጋር የሚዛመድ ተሽከርካሪ የለም።',
+      detailTitle: 'የሹፌር ዝርዝር',
+      detailVehicleStatus: 'የተሽከርካሪ ብቃት',
+      removeTitle: 'ሹፌር አስወግድ',
+      removeBody: (name) => `${name} ከዚህ ጣቢያ መዝገብ ይወገድ? ይህ ድርጊት አይመለስም።`,
+      confirmRemove: 'አስወግድ',
+      inspectTitle: 'የተሽከርካሪ ብቃት ምርመራ',
+      inspectSubtitle: (plate) => `ለ${plate} የብቃት ሁኔታን ያዘምኑ`,
+      inspectStatusLabel: 'የብቃት ሁኔታ',
+      inspectNotesLabel: 'የምርመራ ማስታወሻ',
+      inspectNotesPlaceholder: 'የምርመራ ማጠቃለያ ወይም የችግር ዝርዝር ያስገቡ…',
+      errorSuspendNote: 'ተሽከርካሪውን ከማገድዎ በፊት ምክንያት ያስገቡ።',
+      cancel: 'ሰርዝ',
+      save: 'ሁኔታ አስቀምጥ',
+      close: 'ዝጋ',
+    },
   },
   AO: {
     htmlLang: 'om',
@@ -443,6 +590,55 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       removeModalTitle: 'Ooppireetara Haqi',
       removeModalBody: (name) => `${name} tarree buufata kanaa irraa haqamu? Gochi kun deebi’uu hin danda’u.`,
       confirmRemove: 'Haqi',
+      close: 'Cufi',
+    },
+    drivers: {
+      title: 'Konkolaachiftoota fi Konkolaattota',
+      subtitle: 'Galmee konkolaachiftoota NID mirkanaa’an, konkolaattota fi sakatta’iinsa gahumsaa',
+      tabDrivers: 'Konkolaachiftoota',
+      tabVehicles: 'Konkolaattota',
+      statDrivers: 'Konkolaachiftoota',
+      statVehicles: 'Konkolaattota',
+      statPassed: 'Darbeera',
+      statPending: 'Eeggachaa Jira',
+      statSuspended: 'Dhorkaman',
+      searchLabel: 'Konkolaachiftoota fi konkolaattota barbaadi',
+      searchDriversPlaceholder: 'Maqaa, NID, hayyama ykn gabateen barbaadi…',
+      searchVehiclesPlaceholder: 'Gabatee, moodeela ykn konkolaachisaan barbaadi…',
+      filterAll: 'Hunda',
+      statusPassed: 'Darbeera',
+      statusPending: 'Eeggachaa Jira',
+      statusSuspended: 'Dhorkameera',
+      statusUnlinked: 'Hin ramadamne',
+      colDriver: 'Konkolaachisaa',
+      colNationalId: 'Waraqaa Eenyummaa',
+      colLicense: 'Hayyama',
+      colPlate: 'Lakk. Gabatee',
+      colTrips: 'Imala',
+      colCapability: 'Gahumsa',
+      colModel: 'Moodeela',
+      colSeats: 'Teessoo',
+      colAssignedDriver: 'Konkolaachisaa Ramadame',
+      colLastInspection: 'Sakatta’iinsa Dhumaa',
+      colActions: 'Tarkaanfii',
+      actionView: 'Ilaali',
+      actionRemove: 'Haqi',
+      actionInspect: 'Sakatta’i',
+      emptyDrivers: 'Konkolaachisaan barbaacha kee waliin walsimu hin jiru.',
+      emptyVehicles: 'Konkolaataan barbaacha ykn calallii kee waliin walsimu hin jiru.',
+      detailTitle: 'Odeeffannoo Konkolaachisaa',
+      detailVehicleStatus: 'Gahumsa Konkolaataa',
+      removeTitle: 'Konkolaachisaa Haqi',
+      removeBody: (name) => `${name} galmee buufata kanaa irraa haqamu? Gochi kun deebi’uu hin danda’u.`,
+      confirmRemove: 'Haqi',
+      inspectTitle: 'Sakatta’iinsa Gahumsa Konkolaataa',
+      inspectSubtitle: (plate) => `Haala gahumsa ${plate} haaromsi`,
+      inspectStatusLabel: 'Haala Gahumsaa',
+      inspectNotesLabel: 'Yaadannoo Sakatta’iinsaa',
+      inspectNotesPlaceholder: 'Cuunfaa sakatta’iinsaa ykn rakkoo galchi…',
+      errorSuspendNote: 'Konkolaataa dhorkuu dura sababa galchi.',
+      cancel: 'Haqi',
+      save: 'Haala Olkaa’i',
       close: 'Cufi',
     },
   },

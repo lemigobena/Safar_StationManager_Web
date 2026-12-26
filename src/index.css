@@ -87,9 +87,17 @@ body { background: var(--safar-bg); color: var(--safar-ink); line-height: 1.5; }
 .stat-chip-label { font-size: 0.78rem; font-weight: 600; color: var(--safar-muted); }
 .stat-chip-value { font-size: 1.05rem; font-weight: 800; color: var(--safar-ink); }
 .stat-chip-active .stat-chip-value { color: #166534; }
+.stat-chip-pending .stat-chip-value { color: #92400E; }
 .stat-chip-suspended .stat-chip-value { color: #991B1B; }
+.tabs-bar { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--safar-border); background: #F8FAFC; }
+.tab-btn { border: none; background: transparent; padding: 12px 14px; font-size: 0.88rem; font-weight: 600; color: var(--safar-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab-btn:hover { color: var(--safar-ink); }
+.tab-btn.active { color: var(--safar-teal); border-bottom-color: var(--safar-teal); font-weight: 700; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.detail-item dt { font-size: 0.75rem; font-weight: 600; color: var(--safar-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.detail-item dd { font-size: 0.92rem; font-weight: 600; color: var(--safar-ink); margin-top: 3px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--safar-border); }
-.search-input { flex: 1 1 240px; max-width: 340px; }
+.search-input { flex: 1 1 260px; max-width: 460px; }
 .filter-pills { display: inline-flex; background: #F1F5F9; padding: 3px; border-radius: 7px; gap: 2px; }
 .filter-pill { border: none; background: transparent; color: var(--safar-muted); font-size: 0.8rem; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer; }
 .filter-pill.active { background: var(--safar-surface); color: var(--safar-teal); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
@@ -132,7 +140,7 @@ input, select, textarea { padding: 9px 11px; border: 1px solid #CBD5E1; border-r
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--safar-teal-tint); border-color: var(--safar-teal); }
 input:user-invalid { border-color: #DC2626; background: #FEF2F2; }
 input:user-valid { border-color: #16A34A; }
-input[aria-invalid="true"] { border-color: #DC2626; background: #FEF2F2; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #DC2626; background: #FEF2F2; }
 .field-error { font-size: 0.78rem; font-weight: 600; color: #B91C1C; }
 
 /* Native Dialog */

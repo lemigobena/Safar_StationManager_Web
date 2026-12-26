@@ -35,3 +35,16 @@ export interface StationDriver {
   plateNo: string;
   tripsCompleted: number;
 }
+
+export type CapabilityStatus = 'passed' | 'pending' | 'suspended';
+
+export interface StationVehicle {
+  id: string;
+  plateNo: string;
+  model: string;
+  capacity: number;
+  driverName: string;
+  capabilityStatus: CapabilityStatus;
+  lastInspection: string;
+  notes?: string;
+}

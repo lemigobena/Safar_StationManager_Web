@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { INITIAL_FLAGGED } from '../api/approvals.api';
 import { getStoredSession, loginStationManager, logoutStationManager } from '../api/auth.api';
-import { INITIAL_OPERATORS, INITIAL_STATION_DRIVERS } from '../api/station.api';
+import { INITIAL_OPERATORS, INITIAL_STATION_DRIVERS, INITIAL_VEHICLES } from '../api/station.api';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -12,12 +12,19 @@ import { DriversVehiclesPage } from '../pages/DriversVehiclesPage';
 import { LoginPage } from '../pages/LoginPage';
 import { OperatorsPage } from '../pages/OperatorsPage';
 import { ReportsPage } from '../pages/ReportsPage';
-import type { FlaggedDeparture, OperatorAccount, StationDriver, StationManagerUser } from '../types';
+import type {
+  FlaggedDeparture,
+  OperatorAccount,
+  StationDriver,
+  StationManagerUser,
+  StationVehicle,
+} from '../types';
 
 export function AppRoutes() {
   const [user, setUser] = useState<StationManagerUser | null>(() => getStoredSession());
   const [operators, setOperators] = useState<OperatorAccount[]>(INITIAL_OPERATORS);
   const [drivers, setDrivers] = useState<StationDriver[]>(INITIAL_STATION_DRIVERS);
+  const [vehicles, setVehicles] = useState<StationVehicle[]>(INITIAL_VEHICLES);
   const [flagged, setFlagged] = useState<FlaggedDeparture[]>(INITIAL_FLAGGED);
 
   const openFlagsCount = flagged.filter((f) => !f.resolved).length;
@@ -77,7 +84,18 @@ export function AppRoutes() {
               element={
                 <DriversVehiclesPage
                   drivers={drivers}
+                  vehicles={vehicles}
                   onDeleteDriver={(id) => setDrivers((p) => p.filter((d) => d.id !== id))}
+                  onUpdateVehicleCapability={(id, capabilityStatus, notes) => {
+                    const today = new Date().toISOString().slice(0, 10);
+                    setVehicles((p) =>
+                      p.map((v) =>
+                        v.id === id
+                          ? { ...v, capabilityStatus, lastInspection: today, notes }
+                          : v,
+                      ),
+                    );
+                  }}
                 />
               }
             />
