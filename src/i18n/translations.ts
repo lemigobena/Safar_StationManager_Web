@@ -57,6 +57,7 @@ export interface Translations {
     colStatus: string;
     statusOpen: string;
     statusResolved: string;
+    statusEscalated: string;
     noFlags: string;
   };
   operators: {
@@ -167,6 +168,7 @@ export interface Translations {
     statFlagged: string;
     statApproved: string;
     statResolved: string;
+    statEscalated: string;
     searchLabel: string;
     searchPlaceholder: string;
     filterAll: string;
@@ -174,6 +176,7 @@ export interface Translations {
     statusFlagged: string;
     statusApproved: string;
     statusResolved: string;
+    statusEscalated: string;
     colTrip: string;
     colRoute: string;
     colDriverPlate: string;
@@ -185,12 +188,40 @@ export interface Translations {
     seatsLabel: (booked: number, total: number) => string;
     approvedAtLabel: (time: string) => string;
     actionApprove: string;
-    noteLabel: string;
-    notePlaceholder: string;
-    actionLogCorrection: string;
-    errorNoteRequired: string;
+    actionReviewFlag: string;
+    actionViewAudit: string;
     emptyAll: string;
     emptyFiltered: string;
+  };
+  drawer: {
+    subtitleOpen: string;
+    subtitleAudit: string;
+    close: string;
+    cancel: string;
+    routeLabel: string;
+    driverLabel: string;
+    plateLabel: string;
+    departedLabel: string;
+    reasonLabel: string;
+    reasonPlaceholder: string;
+    reasons: {
+      sync_delay: string;
+      emergency: string;
+      operator_missed: string;
+      unauthorized: string;
+      other: string;
+    };
+    noteLabel: string;
+    notePlaceholder: string;
+    charCount: (current: number, min: number) => string;
+    auditNotice: string;
+    errorReasonRequired: string;
+    errorNoteMin: (min: number) => string;
+    btnEscalate: string;
+    btnResolve: string;
+    auditResolvedTitle: string;
+    auditEscalatedTitle: string;
+    auditMeta: (by: string, at: string) => string;
   };
 }
 
@@ -252,6 +283,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       colStatus: 'Status',
       statusOpen: 'Needs Review',
       statusResolved: 'Resolved',
+      statusEscalated: 'Escalated',
       noFlags: 'No flagged departures recorded.',
     },
     operators: {
@@ -362,6 +394,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statFlagged: 'Flagged',
       statApproved: 'Approved',
       statResolved: 'Resolved',
+      statEscalated: 'Escalated',
       searchLabel: 'Search departures queue',
       searchPlaceholder: 'Search by trip ID, route, driver, or plate…',
       filterAll: 'All',
@@ -369,6 +402,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'Flagged',
       statusApproved: 'Approved',
       statusResolved: 'Resolved',
+      statusEscalated: 'Escalated',
       colTrip: 'Trip ID',
       colRoute: 'Route',
       colDriverPlate: 'Driver / Plate',
@@ -380,12 +414,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       seatsLabel: (booked, total) => `${booked}/${total} seats`,
       approvedAtLabel: (time) => `Approved at ${time}`,
       actionApprove: 'Approve',
-      noteLabel: 'Correction note',
-      notePlaceholder: 'Post-departure reason…',
-      actionLogCorrection: 'Log Correction',
-      errorNoteRequired: 'Enter a correction note before resolving.',
+      actionReviewFlag: 'Review Flag',
+      actionViewAudit: 'View Audit',
       emptyAll: 'No departures in the queue.',
       emptyFiltered: 'No departures match your search or filter.',
+    },
+    drawer: {
+      subtitleOpen: 'Post-departure compliance review',
+      subtitleAudit: 'Immutable audit entry',
+      close: 'Close',
+      cancel: 'Cancel',
+      routeLabel: 'Route',
+      driverLabel: 'Driver',
+      plateLabel: 'Plate No.',
+      departedLabel: 'Departed At',
+      reasonLabel: 'What happened?',
+      reasonPlaceholder: 'Select an audit reason…',
+      reasons: {
+        sync_delay: 'System sync delay',
+        emergency: 'Emergency departure',
+        operator_missed: 'Operator missed check',
+        unauthorized: 'Unauthorized departure',
+        other: 'Other reason',
+      },
+      noteLabel: 'Correction / Audit Note',
+      notePlaceholder: 'Describe what happened and any follow-up action taken…',
+      charCount: (current, min) => `${current}/${min} min characters`,
+      auditNotice: 'This entry will be permanently recorded under your account with a timestamp.',
+      errorReasonRequired: 'Select what happened before submitting.',
+      errorNoteMin: (min) => `Enter at least ${min} characters explaining the correction.`,
+      btnEscalate: 'Escalate to Regional',
+      btnResolve: 'Resolve Flag',
+      auditResolvedTitle: 'Flag resolved',
+      auditEscalatedTitle: 'Escalated to Regional Manager',
+      auditMeta: (by, at) => `Recorded by ${by} · ${at}`,
     },
   },
   AM: {
@@ -445,6 +507,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       colStatus: 'ሁኔታ',
       statusOpen: 'ግምገማ ያስፈልጋል',
       statusResolved: 'ተፈቷል',
+      statusEscalated: 'ወደ ክልል ተመርቷል',
       noFlags: 'ምልክት የተደረገበት ጉዞ የለም።',
     },
     operators: {
@@ -555,6 +618,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statFlagged: 'ምልክት የተደረገባቸው',
       statApproved: 'የጸደቁ',
       statResolved: 'የተፈቱ',
+      statEscalated: 'ወደ ክልል የተመሩ',
       searchLabel: 'የጉዞ ወረፋ ይፈልጉ',
       searchPlaceholder: 'በጉዞ መለያ፣ በመስመር፣ በሹፌር ወይም በሰሌዳ ይፈልጉ…',
       filterAll: 'ሁሉም',
@@ -562,6 +626,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'ምልክት የተደረገበት',
       statusApproved: 'ጸድቋል',
       statusResolved: 'ተፈቷል',
+      statusEscalated: 'ወደ ክልል ተመርቷል',
       colTrip: 'የጉዞ መለያ',
       colRoute: 'መስመር',
       colDriverPlate: 'ሹፌር / ሰሌዳ',
@@ -573,12 +638,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       seatsLabel: (booked, total) => `${booked}/${total} መቀመጫዎች`,
       approvedAtLabel: (time) => `በ${time} ጸድቋል`,
       actionApprove: 'አጽድቅ',
-      noteLabel: 'የእርምት ማስታወሻ',
-      notePlaceholder: 'የድህረ-ጉዞ ምክንያት…',
-      actionLogCorrection: 'እርምት መዝግብ',
-      errorNoteRequired: 'ከመፍታትዎ በፊት የእርምት ማስታወሻ ያስገቡ።',
+      actionReviewFlag: 'ምልክቱን ገምግም',
+      actionViewAudit: 'ኦዲት ይመልከቱ',
       emptyAll: 'በወረፋው ውስጥ ምንም ጉዞ የለም።',
       emptyFiltered: 'ከፍለጋዎ ወይም ከማጣሪያዎ ጋር የሚዛመድ ጉዞ የለም።',
+    },
+    drawer: {
+      subtitleOpen: 'የድህረ-ጉዞ ግምገማ',
+      subtitleAudit: 'የማይቀየር የኦዲት መዝገብ',
+      close: 'ዝጋ',
+      cancel: 'ሰርዝ',
+      routeLabel: 'መስመር',
+      driverLabel: 'ሹፌር',
+      plateLabel: 'ሰሌዳ ቁ.',
+      departedLabel: 'የተነሳበት ሰዓት',
+      reasonLabel: 'ምን ተፈጠረ?',
+      reasonPlaceholder: 'የኦዲት ምክንያት ይምረጡ…',
+      reasons: {
+        sync_delay: 'የሲስተም መዘግየት',
+        emergency: 'አስቸኳይ ጉዞ',
+        operator_missed: 'ኦፕሬተር ማረጋገጫ ዘንግቷል',
+        unauthorized: 'ያልተፈቀደ ጉዞ',
+        other: 'ሌላ ምክንያት',
+      },
+      noteLabel: 'የእርምት / የኦዲት ማስታወሻ',
+      notePlaceholder: 'የተፈጠረውን እና የተወሰደውን እርምጃ ያብራሩ…',
+      charCount: (current, min) => `${current}/${min} ዝቅተኛ ቁምፊዎች`,
+      auditNotice: 'ይህ መዝገብ በእርስዎ ስምና ሰዓት በቋሚነት ይመዘገባል።',
+      errorReasonRequired: 'ከማስገባትዎ በፊት ምን እንደተፈጠረ ይምረጡ።',
+      errorNoteMin: (min) => `እባክዎ ቢያንስ ${min} ቁምፊዎች ማብራሪያ ያስገቡ።`,
+      btnEscalate: 'ወደ ክልል አስተላልፍ',
+      btnResolve: 'ምልክቱን ፍታ',
+      auditResolvedTitle: 'ምልክቱ ተፈቷል',
+      auditEscalatedTitle: 'ወደ ክልል ሥራ አስኪያጅ ተመርቷል',
+      auditMeta: (by, at) => `በ${by} ተመዝግቧል · ${at}`,
     },
   },
   AO: {
@@ -638,6 +731,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       colStatus: 'Haala',
       statusOpen: 'Gamaaggama Barbaada',
       statusResolved: 'Furmaata Argate',
+      statusEscalated: 'Naannootti Ergame',
       noFlags: 'Imalli mallatteeffame hin jiru.',
     },
     operators: {
@@ -748,6 +842,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statFlagged: 'Mallatteeffaman',
       statApproved: 'Mirkanaa’an',
       statResolved: 'Furmaata Argatan',
+      statEscalated: 'Naannootti Ergaman',
       searchLabel: 'Tarree imalaa barbaadi',
       searchPlaceholder: 'Lakk. imalaa, karaa, konkolaachisaa ykn gabateen barbaadi…',
       filterAll: 'Hunda',
@@ -755,6 +850,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'Mallatteeffame',
       statusApproved: 'Mirkanaa’e',
       statusResolved: 'Furmaata Argate',
+      statusEscalated: 'Naannootti Ergame',
       colTrip: 'Lakk. Imalaa',
       colRoute: 'Karaa',
       colDriverPlate: 'Konkolaachisaa / Gabatee',
@@ -766,12 +862,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       seatsLabel: (booked, total) => `Teessoo ${booked}/${total}`,
       approvedAtLabel: (time) => `Sa’aatii ${time} mirkanaa’e`,
       actionApprove: 'Mirkaneessi',
-      noteLabel: 'Yaadannoo sirreeffamaa',
-      notePlaceholder: 'Sababa imala boodaa…',
-      actionLogCorrection: 'Sirreeffama Galmeessi',
-      errorNoteRequired: 'Furmaata kennuu dura yaadannoo galchi.',
+      actionReviewFlag: 'Gamaaggami',
+      actionViewAudit: 'Odiitii Ilaali',
       emptyAll: 'Tarree keessa imalli hin jiru.',
       emptyFiltered: 'Barbaacha ykn calallii kee waliin kan walsimu hin jiru.',
+    },
+    drawer: {
+      subtitleOpen: 'Gamaaggama imala boodaa',
+      subtitleAudit: 'Galmee odiitii hin jijjiiramne',
+      close: 'Cufi',
+      cancel: 'Haqi',
+      routeLabel: 'Karaa',
+      driverLabel: 'Konkolaachisaa',
+      plateLabel: 'Lakk. Gabatee',
+      departedLabel: 'Yeroo Ka’umsaa',
+      reasonLabel: 'Maaltu uumame?',
+      reasonPlaceholder: 'Sababa odiitii filadhu…',
+      reasons: {
+        sync_delay: 'Turuu sirnaa',
+        emergency: 'Imala ariifachiisaa',
+        operator_missed: 'Ooppireetarri sakatta’uu irraanfate',
+        unauthorized: 'Imala eeyyama malee',
+        other: 'Sababa biraa',
+      },
+      noteLabel: 'Yaadannoo Sirreeffamaa / Odiitii',
+      notePlaceholder: 'Waan uumamee fi tarkaanfii fudhatame ibsi…',
+      charCount: (current, min) => `Arfii ${current}/${min} (xiqqaate)`,
+      auditNotice: 'Galmeen kun maqaa keetii fi sa’aatii waliin dhaabbiidhaan galmaa’a.',
+      errorReasonRequired: 'Erguu dura maaltu akka uumame filadhu.',
+      errorNoteMin: (min) => `Yoo xiqqaate arfii ${min} ibsa galchi.`,
+      btnEscalate: 'Bulchaa Naannootti Ergi',
+      btnResolve: 'Furi',
+      auditResolvedTitle: 'Furmaata argateera',
+      auditEscalatedTitle: 'Bulchaa Naannootti ergameera',
+      auditMeta: (by, at) => `${by} tiin galmaa’e · ${at}`,
     },
   },
 };

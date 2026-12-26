@@ -9,6 +9,7 @@ export const INITIAL_FLAGGED: FlaggedDeparture[] = [
     plateNo: 'AA-3-51209',
     departedAt: '06:40',
     resolved: false,
+    resolutionStatus: 'open',
   },
   {
     id: 'flg-2',
@@ -18,7 +19,11 @@ export const INITIAL_FLAGGED: FlaggedDeparture[] = [
     plateNo: 'OR-3-88310',
     departedAt: 'Yesterday 15:10',
     resolved: true,
+    resolutionStatus: 'resolved',
+    reasonCode: 'operator_missed',
     correctionNote: 'Post-departure audit logged; driver cautioned.',
+    reviewedAt: 'Yesterday 16:05',
+    reviewedBy: 'Mekdes Hailu',
   },
 ];
 

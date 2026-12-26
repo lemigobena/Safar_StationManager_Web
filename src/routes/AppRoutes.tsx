@@ -29,7 +29,9 @@ export function AppRoutes() {
   const [pendingDepartures, setPendingDepartures] = useState<PendingDeparture[]>(INITIAL_PENDING_DEPARTURES);
   const [flagged, setFlagged] = useState<FlaggedDeparture[]>(INITIAL_FLAGGED);
 
-  const openFlagsCount = flagged.filter((f) => !f.resolved).length;
+  const openFlagsCount = flagged.filter(
+    (f) => (f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open')) === 'open',
+  ).length;
 
   const handleLogin = (email: string, remember: boolean) => {
     setUser(loginStationManager(email, remember));
@@ -113,9 +115,26 @@ export function AppRoutes() {
                       p.map((d) => (d.id === id ? { ...d, status: 'approved', approvedAt: time } : d)),
                     );
                   }}
-                  onResolve={(id, note) =>
-                    setFlagged((p) => p.map((f) => (f.id === id ? { ...f, resolved: true, correctionNote: note } : f)))
-                  }
+                  onUpdateFlag={(id, outcome, reasonCode, note) => {
+                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+                    const reviewedAt = `Today ${time}`;
+                    const reviewedBy = user?.name ?? 'Station Manager';
+                    setFlagged((p) =>
+                      p.map((f) =>
+                        f.id === id
+                          ? {
+                              ...f,
+                              resolved: true,
+                              resolutionStatus: outcome,
+                              reasonCode,
+                              correctionNote: note,
+                              reviewedAt,
+                              reviewedBy,
+                            }
+                          : f,
+                      ),
+                    );
+                  }}
                 />
               }
             />

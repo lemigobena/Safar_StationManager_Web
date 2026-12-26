@@ -16,6 +16,15 @@ export interface OperatorAccount {
   suspendedReason?: string;
 }
 
+export type FlagResolution = 'open' | 'resolved' | 'escalated';
+
+export type CorrectionReasonCode =
+  | 'sync_delay'
+  | 'emergency'
+  | 'operator_missed'
+  | 'unauthorized'
+  | 'other';
+
 export interface FlaggedDeparture {
   id: string;
   tripId: string;
@@ -24,7 +33,11 @@ export interface FlaggedDeparture {
   plateNo: string;
   departedAt: string;
   resolved: boolean;
+  resolutionStatus?: FlagResolution;
+  reasonCode?: CorrectionReasonCode;
   correctionNote?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
 }
 
 export interface PendingDeparture {

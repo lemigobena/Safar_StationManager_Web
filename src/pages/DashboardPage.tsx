@@ -5,7 +5,9 @@ import type { FlaggedDeparture } from '../types';
 
 export function DashboardPage({ flagged }: { flagged: FlaggedDeparture[] }) {
   const { t } = useLanguage();
-  const openFlags = flagged.filter((f) => !f.resolved);
+  const openFlags = flagged.filter(
+    (f) => (f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open')) === 'open',
+  );
   const recentFlags = flagged.slice(0, 5);
 
   return (
@@ -114,20 +116,33 @@ export function DashboardPage({ flagged }: { flagged: FlaggedDeparture[] }) {
                   </td>
                 </tr>
               ) : (
-                recentFlags.map((item) => (
-                  <tr key={item.id}>
-                    <td className="mono">{item.tripId}</td>
-                    <td>{item.route}</td>
-                    <td>{item.driverName}</td>
-                    <td className="mono">{item.plateNo}</td>
-                    <td className="tabular">{item.departedAt}</td>
-                    <td>
-                      <span className={`badge ${item.resolved ? 'badge-approved' : 'badge-flagged'}`}>
-                        {item.resolved ? t.dashboard.statusResolved : t.dashboard.statusOpen}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                recentFlags.map((item) => {
+                  const status = item.resolutionStatus ?? (item.resolved ? 'resolved' : 'open');
+                  const badgeCls =
+                    status === 'escalated'
+                      ? 'badge-pending'
+                      : status === 'resolved'
+                        ? 'badge-approved'
+                        : 'badge-flagged';
+                  const label =
+                    status === 'escalated'
+                      ? t.dashboard.statusEscalated
+                      : status === 'resolved'
+                        ? t.dashboard.statusResolved
+                        : t.dashboard.statusOpen;
+                  return (
+                    <tr key={item.id}>
+                      <td className="mono nowrap">{item.tripId}</td>
+                      <td>{item.route}</td>
+                      <td>{item.driverName}</td>
+                      <td className="mono">{item.plateNo}</td>
+                      <td className="tabular">{item.departedAt}</td>
+                      <td>
+                        <span className={`badge ${badgeCls}`}>{label}</span>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

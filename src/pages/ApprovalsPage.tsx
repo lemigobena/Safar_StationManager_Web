@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { CorrectionDrawer } from '../components/CorrectionDrawer';
 import { useLanguage } from '../i18n/useLanguage';
-import type { FlaggedDeparture, PendingDeparture } from '../types';
+import type { CorrectionReasonCode, FlaggedDeparture, PendingDeparture } from '../types';
 
-type QueueStatus = 'pending' | 'flagged' | 'approved' | 'resolved';
+type QueueStatus = 'pending' | 'flagged' | 'approved' | 'resolved' | 'escalated';
 type StatusFilter = 'all' | QueueStatus;
 
 interface QueueRow {
@@ -18,18 +19,20 @@ interface QueueRow {
   subText: string;
   correctionNote?: string;
   approvedAt?: string;
+  flagItem?: FlaggedDeparture;
 }
 
 const STATUS_ORDER: Record<QueueStatus, number> = {
   flagged: 0,
   pending: 1,
-  approved: 2,
-  resolved: 3,
+  escalated: 2,
+  approved: 3,
+  resolved: 4,
 };
 
 function badgeClass(status: QueueStatus): string {
   if (status === 'flagged') return 'badge-flagged';
-  if (status === 'pending') return 'badge-pending';
+  if (status === 'pending' || status === 'escalated') return 'badge-pending';
   return 'badge-approved';
 }
 
@@ -37,35 +40,47 @@ interface ApprovalsPageProps {
   pending: PendingDeparture[];
   flagged: FlaggedDeparture[];
   onApprovePending: (id: string) => void;
-  onResolve: (id: string, note: string) => void;
+  onUpdateFlag: (
+    id: string,
+    outcome: 'resolved' | 'escalated',
+    reasonCode: CorrectionReasonCode,
+    note: string,
+  ) => void;
 }
 
 export function ApprovalsPage({
   pending,
   flagged,
   onApprovePending,
-  onResolve,
+  onUpdateFlag,
 }: ApprovalsPageProps) {
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [noteErrors, setNoteErrors] = useState<Record<string, string>>({});
+  const [drawerItemId, setDrawerItemId] = useState<string | null>(null);
+
+  const drawerItem = drawerItemId ? flagged.find((f) => f.id === drawerItemId) ?? null : null;
 
   const rows: QueueRow[] = [
-    ...flagged.map((f): QueueRow => ({
-      key: `flg-${f.id}`,
-      id: f.id,
-      kind: 'flagged',
-      status: f.resolved ? 'resolved' : 'flagged',
-      tripId: f.tripId,
-      route: f.route,
-      driverName: f.driverName,
-      plateNo: f.plateNo,
-      timeText: `${t.approvals.departedPrefix} ${f.departedAt}`,
-      subText: '',
-      correctionNote: f.correctionNote,
-    })),
+    ...flagged.map((f): QueueRow => {
+      const resolution = f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open');
+      const status: QueueStatus =
+        resolution === 'open' ? 'flagged' : resolution === 'escalated' ? 'escalated' : 'resolved';
+      return {
+        key: `flg-${f.id}`,
+        id: f.id,
+        kind: 'flagged',
+        status,
+        tripId: f.tripId,
+        route: f.route,
+        driverName: f.driverName,
+        plateNo: f.plateNo,
+        timeText: `${t.approvals.departedPrefix} ${f.departedAt}`,
+        subText: f.reasonCode ? t.drawer.reasons[f.reasonCode] : '',
+        correctionNote: f.correctionNote,
+        flagItem: f,
+      };
+    }),
     ...pending.map((p): QueueRow => ({
       key: `pnd-${p.id}`,
       id: p.id,
@@ -83,8 +98,9 @@ export function ApprovalsPage({
 
   const counts = {
     total: rows.length,
-    pending: rows.filter((r) => r.status === 'pending').length,
     flagged: rows.filter((r) => r.status === 'flagged').length,
+    pending: rows.filter((r) => r.status === 'pending').length,
+    escalated: rows.filter((r) => r.status === 'escalated').length,
     approved: rows.filter((r) => r.status === 'approved').length,
     resolved: rows.filter((r) => r.status === 'resolved').length,
   };
@@ -104,23 +120,9 @@ export function ApprovalsPage({
   const statusLabel = (status: QueueStatus) => {
     if (status === 'flagged') return t.approvals.statusFlagged;
     if (status === 'pending') return t.approvals.statusPending;
+    if (status === 'escalated') return t.approvals.statusEscalated;
     if (status === 'approved') return t.approvals.statusApproved;
     return t.approvals.statusResolved;
-  };
-
-  const handleResolveSubmit = (id: string) => {
-    const clean = (notes[id] ?? '').trim();
-    if (!clean) {
-      setNoteErrors((prev) => ({ ...prev, [id]: t.approvals.errorNoteRequired }));
-      return;
-    }
-    setNoteErrors((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    onResolve(id, clean);
-    setNotes((prev) => ({ ...prev, [id]: '' }));
   };
 
   return (
@@ -144,6 +146,10 @@ export function ApprovalsPage({
         <div className="stat-chip stat-chip-pending">
           <span className="stat-chip-label">{t.approvals.statPending}</span>
           <strong className="stat-chip-value tabular">{counts.pending}</strong>
+        </div>
+        <div className="stat-chip stat-chip-pending">
+          <span className="stat-chip-label">{t.approvals.statEscalated}</span>
+          <strong className="stat-chip-value tabular">{counts.escalated}</strong>
         </div>
         <div className="stat-chip stat-chip-active">
           <span className="stat-chip-label">{t.approvals.statApproved}</span>
@@ -173,6 +179,7 @@ export function ApprovalsPage({
                 ['all', t.approvals.filterAll],
                 ['flagged', t.approvals.statusFlagged],
                 ['pending', t.approvals.statusPending],
+                ['escalated', t.approvals.statusEscalated],
                 ['approved', t.approvals.statusApproved],
                 ['resolved', t.approvals.statusResolved],
               ] as const
@@ -199,7 +206,7 @@ export function ApprovalsPage({
                 <th>{t.approvals.colDriverPlate}</th>
                 <th>{t.approvals.colSchedule}</th>
                 <th>{t.approvals.colStatus}</th>
-                <th>{t.approvals.colAction}</th>
+                <th className="col-actions">{t.approvals.colAction}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +228,7 @@ export function ApprovalsPage({
                       <div>{row.driverName}</div>
                       <div className="cell-subtext mono">{row.plateNo}</div>
                     </td>
-                    <td className="tabular">{row.timeText}</td>
+                    <td className="tabular nowrap">{row.timeText}</td>
                     <td>
                       <span className={`badge ${badgeClass(row.status)}`}>
                         {statusLabel(row.status)}
@@ -238,51 +245,27 @@ export function ApprovalsPage({
                         </button>
                       )}
                       {row.status === 'approved' && (
-                        <span className="cell-subtext">
+                        <span className="cell-subtext nowrap">
                           {t.approvals.approvedAtLabel(row.approvedAt ?? '')}
                         </span>
                       )}
-                      {row.status === 'resolved' && (
-                        <span className="cell-subtext">{row.correctionNote}</span>
+                      {row.status === 'flagged' && row.flagItem && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger-solid"
+                          onClick={() => setDrawerItemId(row.id)}
+                        >
+                          {t.approvals.actionReviewFlag}
+                        </button>
                       )}
-                      {row.status === 'flagged' && (
-                        <div className="inline-correction">
-                          <div className="inline-action">
-                            <input
-                              id={`note-${row.id}`}
-                              name={`correctionNote-${row.id}`}
-                              type="text"
-                              autoComplete="off"
-                              aria-label={t.approvals.noteLabel}
-                              aria-invalid={Boolean(noteErrors[row.id])}
-                              aria-describedby={noteErrors[row.id] ? `note-err-${row.id}` : undefined}
-                              placeholder={t.approvals.notePlaceholder}
-                              value={notes[row.id] ?? ''}
-                              onChange={(e) => {
-                                setNotes((prev) => ({ ...prev, [row.id]: e.target.value }));
-                                if (noteErrors[row.id]) {
-                                  setNoteErrors((prev) => {
-                                    const next = { ...prev };
-                                    delete next[row.id];
-                                    return next;
-                                  });
-                                }
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-primary"
-                              onClick={() => handleResolveSubmit(row.id)}
-                            >
-                              {t.approvals.actionLogCorrection}
-                            </button>
-                          </div>
-                          {noteErrors[row.id] && (
-                            <p id={`note-err-${row.id}`} className="field-error" role="alert">
-                              {noteErrors[row.id]}
-                            </p>
-                          )}
-                        </div>
+                      {(row.status === 'resolved' || row.status === 'escalated') && row.flagItem && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => setDrawerItemId(row.id)}
+                        >
+                          {t.approvals.actionViewAudit}
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -292,6 +275,13 @@ export function ApprovalsPage({
           </table>
         </div>
       </div>
+
+      <CorrectionDrawer
+        key={drawerItem?.id ?? 'closed'}
+        item={drawerItem}
+        onClose={() => setDrawerItemId(null)}
+        onSubmit={onUpdateFlag}
+      />
     </div>
   );
 }
