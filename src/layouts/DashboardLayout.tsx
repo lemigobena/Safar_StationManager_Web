@@ -12,9 +12,14 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ station, managerName, openFlagsCount, onLogout }: DashboardLayoutProps) {
   return (
     <div className="app-shell">
-      <Sidebar openFlagsCount={openFlagsCount} />
+      <Sidebar
+        station={station}
+        managerName={managerName}
+        openFlagsCount={openFlagsCount}
+        onLogout={onLogout}
+      />
       <div className="main-col">
-        <Navbar station={station} managerName={managerName} onLogout={onLogout} />
+        <Navbar station={station} />
         <main className="page-content">
           <Outlet />
         </main>

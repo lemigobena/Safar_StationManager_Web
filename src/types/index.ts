@@ -37,23 +37,34 @@ export interface FlaggedDeparture {
   resolved: boolean;
   resolutionStatus?: FlagResolution;
   reasonCode?: CorrectionReasonCode;
+  flagReason?: string;
   correctionNote?: string;
   reviewedAt?: string;
   reviewedBy?: string;
 }
 
-export interface PendingDeparture {
+export interface StationTrip {
   id: string;
-  tripId: string;
   route: string;
   driverName: string;
   plateNo: string;
-  scheduledAt: string;
-  operatorName: string;
-  seatsBooked: number;
-  seatsTotal: number;
-  status: 'pending' | 'approved';
-  approvedAt?: string;
+  plannedDeparture: string;
+  bookedSeats: number;
+  capacity: number;
+  status: string;
+  approvalCode?: string;
+  isFlagged: boolean;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  actorId: string;
+  actorRole: string;
+  channel: string;
+  createdAt: string;
 }
 
 export interface StationDriver {
@@ -61,8 +72,10 @@ export interface StationDriver {
   name: string;
   nationalId: string;
   licenseNo: string;
+  licenseExpiry?: string;
   plateNo: string;
-  tripsCompleted: number;
+  seatCapacity?: number;
+  status?: string;
 }
 
 export type CapabilityStatus = 'passed' | 'pending' | 'suspended';

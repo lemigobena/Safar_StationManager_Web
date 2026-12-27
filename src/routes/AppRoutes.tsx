@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import {
-  fetchFlaggedDepartures,
-  fetchPendingDepartures,
-  submitFlagCorrection,
-} from '../api/approvals.api';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { fetchFlaggedDepartures, submitFlagCorrection } from '../api/approvals.api';
 import { getStoredSession, loginStationManager, logoutStationManager } from '../api/auth.api';
 import { ApiClientError } from '../api/client';
 import {
   createOperator,
+  fetchAuditLogs,
   fetchDrivers,
   fetchOperators,
   fetchOverview,
+  fetchTrips,
   fetchVehicles,
   updateOperator,
   updateVehicleCapability,
@@ -21,21 +19,32 @@ import { ProtectedRoute } from '../components/ProtectedRoute';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ApprovalsPage } from '../pages/ApprovalsPage';
+import { AuditTrailPage } from '../pages/AuditTrailPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { DeparturesPage } from '../pages/DeparturesPage';
 import { DriversVehiclesPage } from '../pages/DriversVehiclesPage';
 import { LoginPage } from '../pages/LoginPage';
 import { OperatorsPage } from '../pages/OperatorsPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import type {
+  AuditLogEntry,
   CapabilityStatus,
   CorrectionReasonCode,
   FlaggedDeparture,
   OperatorAccount,
-  PendingDeparture,
   StationDriver,
   StationManagerUser,
+  StationTrip,
   StationVehicle,
 } from '../types';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 export function AppRoutes() {
   const [user, setUser] = useState<StationManagerUser | null>(() => getStoredSession());
@@ -43,9 +52,11 @@ export function AppRoutes() {
   const [operators, setOperators] = useState<OperatorAccount[]>([]);
   const [drivers, setDrivers] = useState<StationDriver[]>([]);
   const [vehicles, setVehicles] = useState<StationVehicle[]>([]);
-  const [pendingDepartures, setPendingDepartures] = useState<PendingDeparture[]>([]);
+  const [trips, setTrips] = useState<StationTrip[]>([]);
   const [flagged, setFlagged] = useState<FlaggedDeparture[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   const handleLogout = useCallback(() => {
     logoutStationManager();
@@ -54,8 +65,9 @@ export function AppRoutes() {
     setOperators([]);
     setDrivers([]);
     setVehicles([]);
-    setPendingDepartures([]);
+    setTrips([]);
     setFlagged([]);
+    setAuditLogs([]);
     setLoadError('');
   }, []);
 
@@ -67,18 +79,20 @@ export function AppRoutes() {
       fetchOperators(),
       fetchDrivers(),
       fetchVehicles(),
+      fetchTrips(user.stationId),
       fetchFlaggedDepartures(),
-      fetchPendingDepartures(user.stationId),
+      fetchAuditLogs(),
     ])
-      .then(([ov, ops, drvs, vehs, flgs, pend]) => {
+      .then(([ov, ops, drvs, vehs, trps, flgs, logs]) => {
         if (cancelled) return;
         setLoadError('');
         setOverview(ov);
         setOperators(ops);
         setDrivers(drvs);
         setVehicles(vehs);
+        setTrips(trps);
         setFlagged(flgs);
-        setPendingDepartures(pend);
+        setAuditLogs(logs);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -86,12 +100,12 @@ export function AppRoutes() {
           handleLogout();
           return;
         }
-        setLoadError(err instanceof Error ? err.message : 'Unable to load station data.');
+        setLoadError(err instanceof Error ? err.message : "We couldn't load station data.");
       });
     return () => {
       cancelled = true;
     };
-  }, [user, handleLogout]);
+  }, [user, retryCount, handleLogout]);
 
   const openFlagsCount = flagged.filter(
     (f) => (f.resolutionStatus ?? (f.resolved ? 'resolved' : 'open')) === 'open',
@@ -105,6 +119,7 @@ export function AppRoutes() {
   const handleAddOperator = async (op: Omit<OperatorAccount, 'id' | 'isActive' | 'suspendedReason'>) => {
     const created = await createOperator(op);
     setOperators((prev) => [created, ...prev]);
+    void fetchAuditLogs().then(setAuditLogs).catch(() => undefined);
   };
 
   const handleToggleOperatorStatus = async (id: string, isActive: boolean, reason?: string) => {
@@ -113,11 +128,13 @@ export function AppRoutes() {
       ...(reason ? { suspendedReason: reason } : {}),
     });
     setOperators((prev) => prev.map((o) => (o.id === id ? updated : o)));
+    void fetchAuditLogs().then(setAuditLogs).catch(() => undefined);
   };
 
   const handleUpdateVehicle = async (id: string, capabilityStatus: CapabilityStatus, notes?: string) => {
     const updated = await updateVehicleCapability(id, capabilityStatus, notes);
     setVehicles((prev) => prev.map((v) => (v.id === id ? updated : v)));
+    void fetchAuditLogs().then(setAuditLogs).catch(() => undefined);
   };
 
   const handleUpdateFlag = async (
@@ -142,14 +159,45 @@ export function AppRoutes() {
           : f,
       ),
     );
-    if (user) {
-      void fetchOverview().then(setOverview).catch(() => undefined);
-    }
+    void Promise.all([fetchOverview(), fetchAuditLogs()])
+      .then(([ov, logs]) => {
+        setOverview(ov);
+        setAuditLogs(logs);
+      })
+      .catch(() => undefined);
   };
+
+  const errorView = (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Station oversight</h1>
+          <p className="page-subtitle">Data could not be loaded</p>
+        </div>
+      </div>
+      <div className="state-card">
+        <div className="state-card-title">We couldn&apos;t load station data</div>
+        <div className="state-card-text">Check your connection, then try again.</div>
+        <div className="state-card-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setLoadError('');
+              setRetryCount((c) => c + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <LanguageProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           <Route
             path="/login"
@@ -171,14 +219,16 @@ export function AppRoutes() {
             <Route
               index
               element={
-                <>
-                  {loadError && (
-                    <div className="login-error" role="alert">
-                      {loadError}
-                    </div>
-                  )}
-                  <DashboardPage overview={overview} flagged={flagged} />
-                </>
+                loadError ? (
+                  errorView
+                ) : (
+                  <DashboardPage
+                    overview={overview}
+                    trips={trips}
+                    operators={operators}
+                    flagged={flagged}
+                  />
+                )
               }
             />
             <Route
@@ -201,17 +251,13 @@ export function AppRoutes() {
                 />
               }
             />
+            <Route path="departures" element={<DeparturesPage trips={trips} />} />
             <Route
               path="approvals"
-              element={
-                <ApprovalsPage
-                  pending={pendingDepartures}
-                  flagged={flagged}
-                  onUpdateFlag={handleUpdateFlag}
-                />
-              }
+              element={<ApprovalsPage flagged={flagged} onUpdateFlag={handleUpdateFlag} />}
             />
-            <Route path="reports" element={<ReportsPage />} />
+            <Route path="reports" element={<ReportsPage stationName={user?.station ?? ''} />} />
+            <Route path="audit" element={<AuditTrailPage logs={auditLogs} />} />
           </Route>
         </Routes>
       </BrowserRouter>

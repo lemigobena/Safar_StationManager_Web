@@ -12,6 +12,20 @@ const REASON_CODES: CorrectionReasonCode[] = [
   'other',
 ];
 
+function formatAuditTime(raw?: string): string {
+  if (!raw) return '';
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 interface CorrectionDrawerProps {
   item: FlaggedDeparture | null;
   onClose: () => void;
@@ -20,7 +34,7 @@ interface CorrectionDrawerProps {
     outcome: 'resolved' | 'escalated',
     reasonCode: CorrectionReasonCode,
     note: string,
-  ) => void;
+  ) => Promise<void>;
 }
 
 function handleBackdropClick(e: MouseEvent<HTMLDialogElement>, close: () => void) {
@@ -34,6 +48,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
   const [note, setNote] = useState(item?.correctionNote ?? '');
   const [reasonError, setReasonError] = useState('');
   const [noteError, setNoteError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,42 +62,39 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
     : 'open';
   const isOpen = status === 'open';
 
-  const badgeClass =
-    status === 'escalated'
-      ? 'badge-pending'
-      : status === 'resolved'
-        ? 'badge-approved'
-        : 'badge-flagged';
+  const statusLabel =
+    status === 'escalated' ? 'Escalated' : status === 'resolved' ? 'Corrected' : 'Flagged';
 
-  const badgeLabel =
-    status === 'escalated'
-      ? t.approvals.statusEscalated
-      : status === 'resolved'
-        ? t.approvals.statusResolved
-        : t.approvals.statusFlagged;
-
-  const submitOutcome = (outcome: 'resolved' | 'escalated') => {
+  const submitOutcome = async (outcome: 'resolved' | 'escalated') => {
     if (!item) return;
     const cleanNote = note.trim();
     let valid = true;
 
     if (!reasonCode) {
-      setReasonError(t.drawer.errorReasonRequired);
+      setReasonError('Select a cause before saving.');
       valid = false;
     } else {
       setReasonError('');
     }
 
     if (cleanNote.length < MIN_NOTE_LEN) {
-      setNoteError(t.drawer.errorNoteMin(MIN_NOTE_LEN));
+      setNoteError(`Enter at least ${MIN_NOTE_LEN} characters explaining what happened.`);
       valid = false;
     } else {
       setNoteError('');
     }
 
     if (!valid || !reasonCode) return;
-    onSubmit(item.id, outcome, reasonCode, cleanNote);
-    onClose();
+
+    setSubmitting(true);
+    try {
+      await onSubmit(item.id, outcome, reasonCode, cleanNote);
+      onClose();
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Failed to save correction.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -99,133 +111,115 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
       {item && (
         <div className="drawer-shell">
           <div className="drawer-header">
-            <div>
-              <div className="drawer-title-row">
-                <h2 id="drawer-trip-title" className="dialog-title mono nowrap">
-                  {item.tripId}
-                </h2>
-                <span className={`badge ${badgeClass}`}>{badgeLabel}</span>
-              </div>
-              <p className="dialog-subtitle">
-                {isOpen ? t.drawer.subtitleOpen : t.drawer.subtitleAudit}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="dialog-close"
-              aria-label={t.drawer.close}
-              onClick={onClose}
-            >
+            <h2 id="drawer-trip-title" className="dialog-title">
+              {item.plateNo} · {statusLabel}
+            </h2>
+            <button type="button" className="dialog-close" aria-label="Close" onClick={onClose}>
               ×
             </button>
           </div>
 
           <div className="drawer-body">
-            <div className="drawer-meta-card">
-              <dl className="detail-grid">
-                <div className="detail-item">
-                  <dt>{t.drawer.routeLabel}</dt>
-                  <dd>{item.route}</dd>
+            <dl className="detail-list">
+              <div className="detail-row">
+                <dt>Route</dt>
+                <dd>{item.route}</dd>
+              </div>
+              <div className="detail-row">
+                <dt>Departed</dt>
+                <dd className="tabular">{item.departedAt}</dd>
+              </div>
+              <div className="detail-row">
+                <dt>Driver</dt>
+                <dd>{item.driverName}</dd>
+              </div>
+              <div className="detail-row">
+                <dt>Approval code</dt>
+                <dd className="mono">None issued</dd>
+              </div>
+              {item.flagReason && (
+                <div className="detail-row">
+                  <dt>Flag reason</dt>
+                  <dd>{item.flagReason}</dd>
                 </div>
-                <div className="detail-item">
-                  <dt>{t.drawer.driverLabel}</dt>
-                  <dd>{item.driverName}</dd>
-                </div>
-                <div className="detail-item">
-                  <dt>{t.drawer.plateLabel}</dt>
-                  <dd className="mono">{item.plateNo}</dd>
-                </div>
-                <div className="detail-item">
-                  <dt>{t.drawer.departedLabel}</dt>
-                  <dd className="tabular">{item.departedAt}</dd>
-                </div>
-              </dl>
-            </div>
+              )}
+            </dl>
 
             {isOpen ? (
-              <div className="drawer-form">
+              <div>
                 <div className="form-group">
-                  <label htmlFor="drawer-reason">{t.drawer.reasonLabel}</label>
+                  <label htmlFor="drawer-reason">What happened</label>
                   <select
                     id="drawer-reason"
                     name="reasonCode"
                     value={reasonCode}
                     aria-invalid={Boolean(reasonError)}
-                    aria-describedby={reasonError ? 'drawer-reason-err' : undefined}
                     onChange={(e) => {
                       setReasonCode(e.target.value as CorrectionReasonCode | '');
                       if (reasonError) setReasonError('');
                     }}
                   >
-                    <option value="">{t.drawer.reasonPlaceholder}</option>
+                    <option value="">Select a cause</option>
                     {REASON_CODES.map((code) => (
                       <option key={code} value={code}>
                         {t.drawer.reasons[code]}
                       </option>
                     ))}
                   </select>
-                  {reasonError && (
-                    <p id="drawer-reason-err" className="field-error" role="alert">
-                      {reasonError}
-                    </p>
-                  )}
+                  {reasonError && <p className="field-error" role="alert">{reasonError}</p>}
                 </div>
 
-                <div className="form-group">
+                <div className="form-group" style={{ marginBottom: 0 }}>
                   <div className="label-row">
-                    <label htmlFor="drawer-note">{t.drawer.noteLabel}</label>
+                    <label htmlFor="drawer-note">Correction note</label>
                     <span className={`char-hint${note.trim().length >= MIN_NOTE_LEN ? ' ok' : ''}`}>
-                      {t.drawer.charCount(note.trim().length, MIN_NOTE_LEN)}
+                      {note.trim().length}/{MIN_NOTE_LEN} min
                     </span>
                   </div>
                   <textarea
                     id="drawer-note"
                     name="correctionNote"
-                    rows={5}
+                    rows={4}
                     autoComplete="off"
-                    placeholder={t.drawer.notePlaceholder}
+                    placeholder="Required"
                     value={note}
                     aria-invalid={Boolean(noteError)}
-                    aria-describedby={noteError ? 'drawer-note-err' : undefined}
                     onChange={(e) => {
                       setNote(e.target.value);
                       if (noteError) setNoteError('');
                     }}
                   />
-                  {noteError && (
-                    <p id="drawer-note-err" className="field-error" role="alert">
-                      {noteError}
-                    </p>
-                  )}
+                  {noteError && <p className="field-error" role="alert">{noteError}</p>}
                 </div>
-
-                <p className="audit-notice">{t.drawer.auditNotice}</p>
               </div>
             ) : (
-              <div className="drawer-audit">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className={`audit-status-box ${status === 'escalated' ? 'escalated' : 'resolved'}`}>
                   <div className="audit-status-title">
-                    {status === 'escalated'
-                      ? t.drawer.auditEscalatedTitle
-                      : t.drawer.auditResolvedTitle}
+                    {status === 'escalated' ? 'Escalated to Regional Manager' : 'Correction saved'}
                   </div>
-                  {item.reviewedBy && item.reviewedAt && (
+                  {item.reviewedBy && (
                     <div className="audit-status-meta">
-                      {t.drawer.auditMeta(item.reviewedBy, item.reviewedAt)}
+                      Recorded by {item.reviewedBy}
+                      {item.reviewedAt ? ` · ${formatAuditTime(item.reviewedAt)}` : ''}
                     </div>
                   )}
                 </div>
 
                 {item.reasonCode && (
-                  <div className="audit-field">
-                    <div className="audit-field-label">{t.drawer.reasonLabel}</div>
-                    <div className="audit-field-value">{t.drawer.reasons[item.reasonCode]}</div>
+                  <div className="detail-row">
+                    <dt style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>What happened</dt>
+                    <dd style={{ fontSize: '0.88rem', fontWeight: 600, marginTop: 2 }}>
+                      {t.drawer.reasons[item.reasonCode]}
+                    </dd>
                   </div>
                 )}
 
-                <div className="audit-field">
-                  <div className="audit-field-label">{t.drawer.noteLabel}</div>
-                  <div className="audit-field-value audit-note-box">{item.correctionNote}</div>
+                <div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>
+                    Correction note
+                  </div>
+                  <div className="audit-note-box">{item.correctionNote}</div>
                 </div>
               </div>
             )}
@@ -235,28 +229,28 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
             {isOpen ? (
               <>
                 <button type="button" className="btn btn-outline" onClick={onClose}>
-                  {t.drawer.cancel}
+                  Cancel
                 </button>
-                <div className="drawer-footer-actions">
-                  <button
-                    type="button"
-                    className="btn btn-amber-outline"
-                    onClick={() => submitOutcome('escalated')}
-                  >
-                    {t.drawer.btnEscalate}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => submitOutcome('resolved')}
-                  >
-                    {t.drawer.btnResolve}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={submitting}
+                  onClick={() => submitOutcome('escalated')}
+                >
+                  Escalate
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                  onClick={() => submitOutcome('resolved')}
+                >
+                  Save correction
+                </button>
               </>
             ) : (
               <button type="button" className="btn btn-primary" onClick={onClose}>
-                {t.drawer.close}
+                Close
               </button>
             )}
           </div>

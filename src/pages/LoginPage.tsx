@@ -14,14 +14,13 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [email, setEmail] = useState(DEMO_MANAGER_EMAIL);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    if (!trimmed) {
       setError(t.login.errorInvalidEmail);
       return;
     }
@@ -32,7 +31,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     setError('');
     setSubmitting(true);
     try {
-      await onLogin(trimmed, password, remember);
+      await onLogin(trimmed, password, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.');
     } finally {
@@ -41,16 +40,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   };
 
   return (
-    <div className="login-wrap">
-      <form className="login-card" onSubmit={handleSubmit} noValidate>
-        <div className="login-top">
-          <div className="brand login-brand">
-            <div className="brand-mark">S</div>
-            <div>
-              <div className="brand-name">SAFAR</div>
-              <div className="brand-role">{t.portalSubtitle}</div>
-            </div>
-          </div>
+    <div className="login-split">
+      <div className="login-left">
+        <div className="login-brand-wordmark">SAFAR</div>
+        <div className="login-brand-tagline">Intercity departure management</div>
+        <div className="login-brand-meta">Station Manager portal · Ministry of Logistics</div>
+      </div>
+
+      <div className="login-right">
+        <div className="login-lang-corner">
           <div className="lang-pills" role="group" aria-label={t.languageLabel}>
             {LANG_OPTIONS.map((code) => (
               <button
@@ -66,78 +64,69 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           </div>
         </div>
 
-        <h1 className="login-heading">{t.login.heading}</h1>
-        <p className="login-subtitle">{t.login.subtitle}</p>
+        <form className="login-form-box" onSubmit={handleSubmit} noValidate>
+          <h1 className="login-heading">{lang === 'EN' ? 'Sign in' : t.login.submit}</h1>
 
-        {error && (
-          <div className="login-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <div className="form-group">
-          <label htmlFor="sm-email">{t.login.emailLabel}</label>
-          <input
-            id="sm-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder={t.login.emailPlaceholder}
-            required
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError('');
-            }}
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="sm-pass">{t.login.passwordLabel}</label>
-          <div className="password-field">
+          <div className="form-group">
+            <label htmlFor="sm-email">{lang === 'EN' ? 'Email or phone' : t.login.emailLabel}</label>
             <input
-              id="sm-pass"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              placeholder={t.login.passwordPlaceholder}
-              required
-              minLength={6}
-              value={password}
+              id="sm-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="+2519XXXXXXXX"
+              aria-invalid={Boolean(error)}
+              value={email}
               onChange={(e) => {
-                setPassword(e.target.value);
+                setEmail(e.target.value);
                 if (error) setError('');
               }}
             />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword((prev) => !prev)}
-            >
-              {showPassword ? t.login.hidePassword : t.login.showPassword}
-            </button>
           </div>
-        </div>
 
-        <label className="checkbox-row" htmlFor="sm-remember">
-          <input
-            id="sm-remember"
-            name="remember"
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          <span>{t.login.rememberMe}</span>
-        </label>
+          <div className="form-group">
+            <label htmlFor="sm-pass">{t.login.passwordLabel}</label>
+            <div className="password-field">
+              <input
+                id="sm-pass"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                aria-invalid={Boolean(error)}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError('');
+                }}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? t.login.hidePassword : t.login.showPassword}
+              </button>
+            </div>
+          </div>
 
-        <button type="submit" className="btn btn-primary login-submit" disabled={submitting}>
-          {submitting ? '…' : t.login.submit}
-        </button>
+          <button type="submit" className="btn btn-primary login-submit" disabled={submitting}>
+            {submitting ? '…' : lang === 'EN' ? 'Sign in' : t.login.submit}
+          </button>
 
-        <p className="login-hint">
-          {t.login.demoNote} <span className="mono">{DEMO_MANAGER_EMAIL}</span> / <span className="mono">safar-manager-2026</span>
-        </p>
-      </form>
+          {error && (
+            <div className="error-box" role="alert" style={{ marginTop: 14, marginBottom: 0 }}>
+              <strong>{error}</strong>
+            </div>
+          )}
+
+          <p className="login-hint">
+            Demo account: <code>{DEMO_MANAGER_EMAIL}</code>
+            <br />
+            Password: <code>safar-manager-2026</code>
+          </p>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,11 @@
-import type { CapabilityStatus, OperatorAccount, StationDriver, StationVehicle } from '../types';
+import type {
+  AuditLogEntry,
+  CapabilityStatus,
+  OperatorAccount,
+  StationDriver,
+  StationTrip,
+  StationVehicle,
+} from '../types';
 import { apiRequest } from './client';
 
 export interface OverviewResponse {
@@ -44,7 +51,24 @@ interface BackendDriver {
   name: string;
   nationalId: string;
   licenseNo: string;
+  licenseExpiry?: string;
   plateNo: string;
+  seatCapacity?: number;
+  status?: string;
+}
+
+interface BackendTrip {
+  id: string;
+  route: string;
+  driverName: string;
+  plateNo: string;
+  plannedDeparture: string;
+  bookedSeats: number;
+  capacity: number;
+  status: string;
+  approvalCode?: string;
+  stationId: string;
+  isFlagged: boolean;
 }
 
 export async function fetchOverview(): Promise<OverviewResponse> {
@@ -108,8 +132,28 @@ export async function fetchDrivers(): Promise<StationDriver[]> {
     nationalId: d.nationalId,
     licenseNo: d.licenseNo,
     plateNo: d.plateNo,
-    tripsCompleted: 0,
+    ...(d.licenseExpiry ? { licenseExpiry: d.licenseExpiry } : {}),
+    ...(d.seatCapacity !== undefined ? { seatCapacity: d.seatCapacity } : {}),
+    ...(d.status ? { status: d.status } : {}),
   }));
+}
+
+export async function fetchTrips(stationId: string): Promise<StationTrip[]> {
+  const res = await apiRequest<{ items: BackendTrip[]; total: number }>('/api/trips');
+  return res.items
+    .filter((t) => t.stationId === stationId)
+    .map((t) => ({
+      id: t.id,
+      route: t.route,
+      driverName: t.driverName,
+      plateNo: t.plateNo,
+      plannedDeparture: t.plannedDeparture,
+      bookedSeats: t.bookedSeats,
+      capacity: t.capacity,
+      status: t.status,
+      isFlagged: t.isFlagged,
+      ...(t.approvalCode ? { approvalCode: t.approvalCode } : {}),
+    }));
 }
 
 export async function fetchVehicles(): Promise<StationVehicle[]> {
@@ -126,4 +170,9 @@ export async function updateVehicleCapability(
     method: 'PATCH',
     body: { capabilityStatus, ...(notes ? { notes } : {}) },
   });
+}
+
+export async function fetchAuditLogs(): Promise<AuditLogEntry[]> {
+  const res = await apiRequest<{ items: AuditLogEntry[]; total: number }>('/api/station-managers/audit-logs');
+  return res.items;
 }

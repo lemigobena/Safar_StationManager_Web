@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { useLanguage } from '../i18n/useLanguage';
 import type { CapabilityStatus, StationDriver, StationVehicle } from '../types';
 
 type ActiveTab = 'drivers' | 'vehicles';
-type CapabilityFilter = 'all' | CapabilityStatus;
 
 interface DriversVehiclesPageProps {
   drivers: StationDriver[];
@@ -15,10 +13,21 @@ function handleBackdropClick(e: MouseEvent<HTMLDialogElement>, close: () => void
   if (e.target === e.currentTarget) close();
 }
 
-function capabilityBadgeClass(status: CapabilityStatus): string {
-  if (status === 'passed') return 'badge-approved';
-  if (status === 'pending') return 'badge-pending';
-  return 'badge-flagged';
+function maskNid(nid: string): string {
+  const digits = nid.slice(-4);
+  return `•••• ${digits}`;
+}
+
+function licenseBadge(status?: string): { cls: string; label: string } {
+  if (status === 'License Expired') return { cls: 'badge-expired', label: 'Expired' };
+  if (status === 'Suspended') return { cls: 'badge-flagged', label: 'Suspended' };
+  return { cls: 'badge-valid', label: 'Valid' };
+}
+
+function capabilityBadge(status: CapabilityStatus): { cls: string; label: string } {
+  if (status === 'passed') return { cls: 'badge-valid', label: 'Passed' };
+  if (status === 'pending') return { cls: 'badge-locked', label: 'Pending' };
+  return { cls: 'badge-expired', label: 'Suspended' };
 }
 
 export function DriversVehiclesPage({
@@ -26,12 +35,10 @@ export function DriversVehiclesPage({
   vehicles,
   onUpdateVehicleCapability,
 }: DriversVehiclesPageProps) {
-  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<ActiveTab>('drivers');
   const [search, setSearch] = useState('');
-  const [capabilityFilter, setCapabilityFilter] = useState<CapabilityFilter>('all');
-
   const [detailTarget, setDetailTarget] = useState<StationDriver | null>(null);
+
   const [inspectTarget, setInspectTarget] = useState<StationVehicle | null>(null);
   const [inspectStatus, setInspectStatus] = useState<CapabilityStatus>('passed');
   const [inspectNotes, setInspectNotes] = useState('');
@@ -55,18 +62,7 @@ export function DriversVehiclesPage({
     if (!inspectTarget && dialog.open) dialog.close();
   }, [inspectTarget]);
 
-  const statusLabel = (status: CapabilityStatus) => {
-    if (status === 'passed') return t.drivers.statusPassed;
-    if (status === 'pending') return t.drivers.statusPending;
-    return t.drivers.statusSuspended;
-  };
-
   const vehicleByPlate = new Map(vehicles.map((v) => [v.plateNo, v]));
-
-  const passedCount = vehicles.filter((v) => v.capabilityStatus === 'passed').length;
-  const pendingCount = vehicles.filter((v) => v.capabilityStatus === 'pending').length;
-  const suspendedCount = vehicles.filter((v) => v.capabilityStatus === 'suspended').length;
-
   const query = search.trim().toLowerCase();
 
   const visibleDrivers = drivers.filter((d) => {
@@ -74,13 +70,11 @@ export function DriversVehiclesPage({
     return (
       d.name.toLowerCase().includes(query) ||
       d.nationalId.toLowerCase().includes(query) ||
-      d.licenseNo.toLowerCase().includes(query) ||
       d.plateNo.toLowerCase().includes(query)
     );
   });
 
   const visibleVehicles = vehicles.filter((v) => {
-    if (capabilityFilter !== 'all' && v.capabilityStatus !== capabilityFilter) return false;
     if (!query) return true;
     return (
       v.plateNo.toLowerCase().includes(query) ||
@@ -90,6 +84,7 @@ export function DriversVehiclesPage({
   });
 
   const openInspectModal = (vehicle: StationVehicle) => {
+    setDetailTarget(null);
     setInspectTarget(vehicle);
     setInspectStatus(vehicle.capabilityStatus);
     setInspectNotes(vehicle.notes ?? '');
@@ -101,7 +96,7 @@ export function DriversVehiclesPage({
     if (!inspectTarget) return;
     const cleanNotes = inspectNotes.trim();
     if (inspectStatus === 'suspended' && !cleanNotes) {
-      setInspectError(t.drivers.errorSuspendNote);
+      setInspectError('Enter a reason before suspending a vehicle.');
       return;
     }
     setSubmitting(true);
@@ -121,155 +116,88 @@ export function DriversVehiclesPage({
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">{t.drivers.title}</h1>
-          <p className="page-subtitle">{t.drivers.subtitle}</p>
+          <h1 className="page-title">Drivers &amp; vehicles</h1>
+          <p className="page-subtitle">
+            Station operators register drivers. You can review records and vehicle capability.
+          </p>
         </div>
       </div>
 
-      <div className="stat-strip">
-        <div className="stat-chip">
-          <span className="stat-chip-label">{t.drivers.statDrivers}</span>
-          <strong className="stat-chip-value tabular">{drivers.length}</strong>
-        </div>
-        <div className="stat-chip">
-          <span className="stat-chip-label">{t.drivers.statVehicles}</span>
-          <strong className="stat-chip-value tabular">{vehicles.length}</strong>
-        </div>
-        <div className="stat-chip stat-chip-active">
-          <span className="stat-chip-label">{t.drivers.statPassed}</span>
-          <strong className="stat-chip-value tabular">{passedCount}</strong>
-        </div>
-        <div className="stat-chip stat-chip-pending">
-          <span className="stat-chip-label">{t.drivers.statPending}</span>
-          <strong className="stat-chip-value tabular">{pendingCount}</strong>
-        </div>
-        <div className="stat-chip stat-chip-suspended">
-          <span className="stat-chip-label">{t.drivers.statSuspended}</span>
-          <strong className="stat-chip-value tabular">{suspendedCount}</strong>
-        </div>
+      <div className="tabs-bar" role="tablist" aria-label="Drivers and vehicles">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'drivers'}
+          className={`tab-btn${activeTab === 'drivers' ? ' active' : ''}`}
+          onClick={() => setActiveTab('drivers')}
+        >
+          Registered drivers ({drivers.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'vehicles'}
+          className={`tab-btn${activeTab === 'vehicles' ? ' active' : ''}`}
+          onClick={() => setActiveTab('vehicles')}
+        >
+          Vehicles ({vehicles.length})
+        </button>
       </div>
 
-      <div className="card section-card">
-        <div className="tabs-bar" role="tablist" aria-label={t.drivers.title}>
-          <button
-            type="button"
-            role="tab"
-            id="tab-drivers"
-            aria-selected={activeTab === 'drivers'}
-            aria-controls="panel-drivers"
-            className={`tab-btn${activeTab === 'drivers' ? ' active' : ''}`}
-            onClick={() => setActiveTab('drivers')}
-          >
-            {t.drivers.tabDrivers} <span className="tabular">({drivers.length})</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-vehicles"
-            aria-selected={activeTab === 'vehicles'}
-            aria-controls="panel-vehicles"
-            className={`tab-btn${activeTab === 'vehicles' ? ' active' : ''}`}
-            onClick={() => setActiveTab('vehicles')}
-          >
-            {t.drivers.tabVehicles} <span className="tabular">({vehicles.length})</span>
-          </button>
-        </div>
-
-        <div className="toolbar">
+      <div className="filters-row">
+        <div className="filter-field search-field">
+          <label htmlFor="dv-search">Search</label>
           <input
             id="dv-search"
             name="driverVehicleSearch"
             type="search"
-            className="search-input"
-            aria-label={t.drivers.searchLabel}
-            placeholder={
-              activeTab === 'drivers'
-                ? t.drivers.searchDriversPlaceholder
-                : t.drivers.searchVehiclesPlaceholder
-            }
+            placeholder="Name, National ID or plate"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          {activeTab === 'vehicles' && (
-            <div className="filter-pills" role="group" aria-label={t.drivers.colCapability}>
-              {(
-                [
-                  ['all', t.drivers.filterAll],
-                  ['passed', t.drivers.statusPassed],
-                  ['pending', t.drivers.statusPending],
-                  ['suspended', t.drivers.statusSuspended],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`filter-pill${capabilityFilter === key ? ' active' : ''}`}
-                  aria-pressed={capabilityFilter === key}
-                  onClick={() => setCapabilityFilter(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
+      </div>
 
-        {activeTab === 'drivers' ? (
-          <div
-            id="panel-drivers"
-            role="tabpanel"
-            aria-labelledby="tab-drivers"
-            tabIndex={0}
-            className="table-wrapper table-embedded"
-          >
+      {activeTab === 'drivers' ? (
+        <section className="card section-card">
+          <div className="section-card-head">
+            <h2 className="section-title">Registered drivers</h2>
+          </div>
+          <div className="table-wrapper">
             <table>
               <thead>
                 <tr>
-                  <th>{t.drivers.colDriver}</th>
-                  <th>{t.drivers.colNationalId}</th>
-                  <th>{t.drivers.colLicense}</th>
-                  <th>{t.drivers.colPlate}</th>
-                  <th>{t.drivers.colCapability}</th>
-                  <th className="col-actions">{t.drivers.colActions}</th>
+                  <th>Driver</th>
+                  <th>National ID</th>
+                  <th>Plate</th>
+                  <th>Seats</th>
+                  <th>Licence</th>
+                  <th className="col-actions" />
                 </tr>
               </thead>
               <tbody>
                 {visibleDrivers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="empty-cell">
-                      {t.drivers.emptyDrivers}
+                      No drivers match your search.
                     </td>
                   </tr>
                 ) : (
                   visibleDrivers.map((d) => {
-                    const vehicle = vehicleByPlate.get(d.plateNo);
+                    const badge = licenseBadge(d.status);
                     return (
                       <tr key={d.id}>
-                        <td>
-                          <div className="cell-primary">{d.name}</div>
-                        </td>
-                        <td className="mono nowrap">{d.nationalId}</td>
-                        <td className="mono nowrap">{d.licenseNo}</td>
+                        <td className="cell-primary">{d.name}</td>
+                        <td className="mono nowrap">{maskNid(d.nationalId)}</td>
                         <td className="mono nowrap">{d.plateNo}</td>
+                        <td className="tabular">{d.seatCapacity ?? linkedVehicle?.capacity ?? '—'}</td>
                         <td>
-                          {vehicle ? (
-                            <span className={`badge ${capabilityBadgeClass(vehicle.capabilityStatus)}`}>
-                              {statusLabel(vehicle.capabilityStatus)}
-                            </span>
-                          ) : (
-                            <span className="badge badge-departed">{t.drivers.statusUnlinked}</span>
-                          )}
+                          <span className={`badge ${badge.cls}`}>{badge.label}</span>
                         </td>
-                        <td>
-                          <div className="action-group">
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline"
-                              onClick={() => setDetailTarget(d)}
-                            >
-                              {t.drivers.actionView}
-                            </button>
-                          </div>
+                        <td className="col-actions">
+                          <button type="button" className="btn-link" onClick={() => setDetailTarget(d)}>
+                            View
+                          </button>
                         </td>
                       </tr>
                     );
@@ -278,72 +206,67 @@ export function DriversVehiclesPage({
               </tbody>
             </table>
           </div>
-        ) : (
-          <div
-            id="panel-vehicles"
-            role="tabpanel"
-            aria-labelledby="tab-vehicles"
-            tabIndex={0}
-            className="table-wrapper table-embedded"
-          >
+        </section>
+      ) : (
+        <section className="card section-card">
+          <div className="section-card-head">
+            <h2 className="section-title">Station vehicles</h2>
+          </div>
+          <div className="table-wrapper">
             <table>
               <thead>
                 <tr>
-                  <th>{t.drivers.colPlate}</th>
-                  <th>{t.drivers.colModel}</th>
-                  <th>{t.drivers.colSeats}</th>
-                  <th>{t.drivers.colAssignedDriver}</th>
-                  <th>{t.drivers.colLastInspection}</th>
-                  <th>{t.drivers.colCapability}</th>
-                  <th className="col-actions">{t.drivers.colActions}</th>
+                  <th>Plate</th>
+                  <th>Model</th>
+                  <th>Seats</th>
+                  <th>Driver</th>
+                  <th>Last inspection</th>
+                  <th>Capability</th>
+                  <th className="col-actions" />
                 </tr>
               </thead>
               <tbody>
                 {visibleVehicles.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="empty-cell">
-                      {t.drivers.emptyVehicles}
+                      No vehicles match your search.
                     </td>
                   </tr>
                 ) : (
-                  visibleVehicles.map((v) => (
-                    <tr key={v.id}>
-                      <td className="mono nowrap">
-                        <div className="cell-primary">{v.plateNo}</div>
-                      </td>
-                      <td>
-                        <div>{v.model}</div>
-                        {v.notes && <div className="cell-subtext">{v.notes}</div>}
-                      </td>
-                      <td className="tabular">{v.capacity}</td>
-                      <td>{v.driverName}</td>
-                      <td className="tabular nowrap">{v.lastInspection}</td>
-                      <td>
-                        <span className={`badge ${capabilityBadgeClass(v.capabilityStatus)}`}>
-                          {statusLabel(v.capabilityStatus)}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline"
-                          onClick={() => openInspectModal(v)}
-                        >
-                          {t.drivers.actionInspect}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  visibleVehicles.map((v) => {
+                    const badge = capabilityBadge(v.capabilityStatus);
+                    return (
+                      <tr key={v.id}>
+                        <td className="mono nowrap cell-primary">{v.plateNo}</td>
+                        <td>
+                          <div>{v.model}</div>
+                          {v.notes && <div className="cell-subtext">{v.notes}</div>}
+                        </td>
+                        <td className="tabular">{v.capacity}</td>
+                        <td>{v.driverName}</td>
+                        <td className="tabular nowrap">{v.lastInspection}</td>
+                        <td>
+                          <span className={`badge ${badge.cls}`}>{badge.label}</span>
+                        </td>
+                        <td className="col-actions">
+                          <button type="button" className="btn-link" onClick={() => openInspectModal(v)}>
+                            Inspect
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </section>
+      )}
 
-      {/* Driver Detail Modal */}
+      {/* Driver Detail Slide-over Drawer — exact Figma layout */}
       <dialog
         ref={detailDialogRef}
+        className="drawer-dialog"
         aria-labelledby="drv-detail-title"
         onCancel={(e) => {
           e.preventDefault();
@@ -352,64 +275,61 @@ export function DriversVehiclesPage({
         onClick={(e) => handleBackdropClick(e, () => setDetailTarget(null))}
       >
         {detailTarget && (
-          <div>
-            <div className="dialog-header">
-              <div>
-                <h2 id="drv-detail-title" className="dialog-title">{detailTarget.name}</h2>
-                <p className="dialog-subtitle">{t.drivers.detailTitle}</p>
-              </div>
-              <button
-                type="button"
-                className="dialog-close"
-                aria-label={t.drivers.close}
-                onClick={() => setDetailTarget(null)}
-              >
+          <div className="drawer-shell">
+            <div className="drawer-header">
+              <h2 id="drv-detail-title" className="dialog-title">{detailTarget.name}</h2>
+              <button type="button" className="dialog-close" aria-label="Close" onClick={() => setDetailTarget(null)}>
                 ×
               </button>
             </div>
-            <div className="dialog-body">
-              <dl className="detail-grid">
-                <div className="detail-item">
-                  <dt>{t.drivers.colNationalId}</dt>
-                  <dd className="mono">{detailTarget.nationalId}</dd>
+            <div className="drawer-body">
+              <dl className="detail-list">
+                <div className="detail-row">
+                  <dt>National ID</dt>
+                  <dd className="mono">{maskNid(detailTarget.nationalId)}</dd>
                 </div>
-                <div className="detail-item">
-                  <dt>{t.drivers.colLicense}</dt>
-                  <dd className="mono">{detailTarget.licenseNo}</dd>
+                <div className="detail-row">
+                  <dt>Licence expiry</dt>
+                  <dd className="tabular">{detailTarget.licenseExpiry ?? '—'}</dd>
                 </div>
-                <div className="detail-item">
-                  <dt>{t.drivers.colPlate}</dt>
-                  <dd className="mono">{detailTarget.plateNo}</dd>
-                </div>
-                <div className="detail-item">
-                  <dt>{t.drivers.detailVehicleStatus}</dt>
-                  <dd>
-                    {linkedVehicle ? (
-                      <span className={`badge ${capabilityBadgeClass(linkedVehicle.capabilityStatus)}`}>
-                        {statusLabel(linkedVehicle.capabilityStatus)}
-                      </span>
-                    ) : (
-                      <span className="badge badge-departed">{t.drivers.statusUnlinked}</span>
-                    )}
+                <div className="detail-row">
+                  <dt>Vehicle</dt>
+                  <dd className="mono">
+                    {detailTarget.plateNo} · {detailTarget.seatCapacity ?? linkedVehicle?.capacity ?? '—'} seats
                   </dd>
                 </div>
+                <div className="detail-row">
+                  <dt>Licence status</dt>
+                  <dd>
+                    <span className={`badge ${licenseBadge(detailTarget.status).cls}`}>
+                      {licenseBadge(detailTarget.status).label}
+                    </span>
+                  </dd>
+                </div>
+                {linkedVehicle && (
+                  <div className="detail-row">
+                    <dt>Vehicle capability</dt>
+                    <dd>
+                      <span className={`badge ${capabilityBadge(linkedVehicle.capabilityStatus).cls}`}>
+                        {capabilityBadge(linkedVehicle.capabilityStatus).label}
+                      </span>
+                    </dd>
+                  </div>
+                )}
               </dl>
             </div>
-            <div className="dialog-actions">
+            <div className="drawer-footer">
               {linkedVehicle && (
                 <button
                   type="button"
-                  className="btn btn-outline"
-                  onClick={() => {
-                    setDetailTarget(null);
-                    openInspectModal(linkedVehicle);
-                  }}
+                  className="btn btn-primary"
+                  onClick={() => openInspectModal(linkedVehicle)}
                 >
-                  {t.drivers.actionInspect}
+                  Inspect vehicle
                 </button>
               )}
-              <button type="button" className="btn btn-primary" onClick={() => setDetailTarget(null)}>
-                {t.drivers.close}
+              <button type="button" className="btn btn-outline" onClick={() => setDetailTarget(null)}>
+                Close
               </button>
             </div>
           </div>
@@ -430,21 +350,16 @@ export function DriversVehiclesPage({
           <form onSubmit={handleInspectSubmit} noValidate>
             <div className="dialog-header">
               <div>
-                <h2 id="veh-inspect-title" className="dialog-title">{t.drivers.inspectTitle}</h2>
-                <p className="dialog-subtitle">{t.drivers.inspectSubtitle(inspectTarget.plateNo)}</p>
+                <h2 id="veh-inspect-title" className="dialog-title">Vehicle capability</h2>
+                <p className="dialog-subtitle mono">{inspectTarget.plateNo}</p>
               </div>
-              <button
-                type="button"
-                className="dialog-close"
-                aria-label={t.drivers.close}
-                onClick={() => setInspectTarget(null)}
-              >
+              <button type="button" className="dialog-close" aria-label="Close" onClick={() => setInspectTarget(null)}>
                 ×
               </button>
             </div>
             <div className="dialog-body">
               <div className="form-group">
-                <label htmlFor="veh-cap-status">{t.drivers.inspectStatusLabel}</label>
+                <label htmlFor="veh-cap-status">Capability status</label>
                 <select
                   id="veh-cap-status"
                   name="capabilityStatus"
@@ -454,45 +369,40 @@ export function DriversVehiclesPage({
                     if (inspectError) setInspectError('');
                   }}
                 >
-                  <option value="passed">{t.drivers.statusPassed}</option>
-                  <option value="pending">{t.drivers.statusPending}</option>
-                  <option value="suspended">{t.drivers.statusSuspended}</option>
+                  <option value="passed">Passed</option>
+                  <option value="pending">Pending</option>
+                  <option value="suspended">Suspended</option>
                 </select>
               </div>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label htmlFor="veh-cap-notes">{t.drivers.inspectNotesLabel}</label>
+                <label htmlFor="veh-cap-notes">Inspection notes</label>
                 <textarea
                   id="veh-cap-notes"
                   name="inspectionNotes"
                   rows={3}
                   autoComplete="off"
-                  placeholder={t.drivers.inspectNotesPlaceholder}
+                  placeholder="Enter inspection details or reason"
                   aria-invalid={Boolean(inspectError)}
-                  aria-describedby={inspectError ? 'veh-cap-err' : undefined}
                   value={inspectNotes}
                   onChange={(e) => {
                     setInspectNotes(e.target.value);
                     if (inspectError) setInspectError('');
                   }}
                 />
-                {inspectError && (
-                  <p id="veh-cap-err" className="field-error" role="alert">
-                    {inspectError}
-                  </p>
-                )}
+                {inspectError && <p className="field-error" role="alert">{inspectError}</p>}
               </div>
             </div>
             <div className="dialog-actions">
               <button type="button" className="btn btn-outline" onClick={() => setInspectTarget(null)}>
-                {t.drivers.cancel}
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className={`btn ${inspectStatus === 'suspended' ? 'btn-amber' : 'btn-primary'}`}
+                className={`btn ${inspectStatus === 'suspended' ? 'btn-danger-solid' : 'btn-primary'}`}
               >
-                {t.drivers.save}
+                Save status
               </button>
             </div>
           </form>

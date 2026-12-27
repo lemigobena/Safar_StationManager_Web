@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { useLanguage } from '../i18n/useLanguage';
 import type { OperatorAccount } from '../types';
-
-type StatusFilter = 'all' | 'active' | 'suspended';
 
 interface OperatorsPageProps {
   operators: OperatorAccount[];
@@ -29,22 +26,21 @@ function handleBackdropClick(e: MouseEvent<HTMLDialogElement>, close: () => void
 }
 
 export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPageProps) {
-  const { t } = useLanguage();
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<StatusFilter>('all');
-
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [preferredLang, setPreferredLang] = useState('English');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
+  const [detailTarget, setDetailTarget] = useState<OperatorAccount | null>(null);
   const [statusTarget, setStatusTarget] = useState<OperatorAccount | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
   const [statusError, setStatusError] = useState('');
 
   const addDialogRef = useRef<HTMLDialogElement>(null);
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
   const statusDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -55,38 +51,26 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
   }, [isAddOpen]);
 
   useEffect(() => {
+    const dialog = detailDialogRef.current;
+    if (!dialog) return;
+    if (detailTarget && !dialog.open) dialog.showModal();
+    if (!detailTarget && dialog.open) dialog.close();
+  }, [detailTarget]);
+
+  useEffect(() => {
     const dialog = statusDialogRef.current;
     if (!dialog) return;
     if (statusTarget && !dialog.open) dialog.showModal();
     if (!statusTarget && dialog.open) dialog.close();
   }, [statusTarget]);
 
-  const activeCount = operators.filter((o) => o.isActive).length;
-  const suspendedCount = operators.length - activeCount;
-
-  const query = search.trim().toLowerCase();
-  const visibleOperators = operators.filter((op) => {
-    if (filter === 'active' && !op.isActive) return false;
-    if (filter === 'suspended' && op.isActive) return false;
-    if (!query) return true;
-    return (
-      op.name.toLowerCase().includes(query) ||
-      op.email.toLowerCase().includes(query) ||
-      op.phone.toLowerCase().includes(query)
-    );
-  });
-
   const openAddModal = () => {
     setName('');
     setEmail('');
     setPhone('');
+    setPreferredLang('English');
     setErrors({});
     setIsAddOpen(true);
-  };
-
-  const closeAddModal = () => {
-    setIsAddOpen(false);
-    setErrors({});
   };
 
   const handleAddSubmit = async (e: FormEvent) => {
@@ -96,16 +80,13 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
     const cleanPhone = normalizePhone(phone.trim());
     const nextErrors: FormErrors = {};
 
-    if (cleanName.length < 2) {
-      nextErrors.name = t.operators.errorNameRequired;
-    }
-    if (!EMAIL_RE.test(cleanEmail)) {
-      nextErrors.email = t.operators.errorEmailInvalid;
-    } else if (operators.some((op) => op.email.toLowerCase() === cleanEmail)) {
-      nextErrors.email = t.operators.errorEmailExists;
+    if (cleanName.length < 2) nextErrors.name = 'Enter full name (at least 2 characters).';
+    if (!EMAIL_RE.test(cleanEmail)) nextErrors.email = 'Enter a valid email address.';
+    else if (operators.some((op) => op.email.toLowerCase() === cleanEmail)) {
+      nextErrors.email = 'An operator with this email already exists.';
     }
     if (!ETH_PHONE_RE.test(cleanPhone)) {
-      nextErrors.phone = t.operators.errorPhoneInvalid;
+      nextErrors.phone = 'Enter a valid Ethiopian phone number (e.g. +251911223344).';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -116,7 +97,7 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
     setSubmitting(true);
     try {
       await onAdd({ name: cleanName, email: cleanEmail, phone: cleanPhone });
-      closeAddModal();
+      setIsAddOpen(false);
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Failed to create operator.' });
     } finally {
@@ -125,6 +106,7 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
   };
 
   const openStatusModal = (op: OperatorAccount) => {
+    setDetailTarget(null);
     setSuspendReason('');
     setStatusError('');
     setStatusTarget(op);
@@ -153,83 +135,38 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">{t.operators.title}</h1>
-          <p className="page-subtitle">{t.operators.subtitle}</p>
+          <h1 className="page-title">Station operators</h1>
+          <p className="page-subtitle">Accounts that can approve departures at this station</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openAddModal}>
-          <span aria-hidden="true">+</span>
-          {t.operators.addBtn}
+          Add operator
         </button>
       </div>
 
-      <div className="stat-strip">
-        <div className="stat-chip">
-          <span className="stat-chip-label">{t.operators.statTotal}</span>
-          <strong className="stat-chip-value tabular">{operators.length}</strong>
+      <section className="card section-card">
+        <div className="section-card-head">
+          <h2 className="section-title">Operators</h2>
         </div>
-        <div className="stat-chip stat-chip-active">
-          <span className="stat-chip-label">{t.operators.statActive}</span>
-          <strong className="stat-chip-value tabular">{activeCount}</strong>
-        </div>
-        <div className="stat-chip stat-chip-suspended">
-          <span className="stat-chip-label">{t.operators.statSuspended}</span>
-          <strong className="stat-chip-value tabular">{suspendedCount}</strong>
-        </div>
-      </div>
-
-      <div className="card section-card">
-        <div className="toolbar">
-          <input
-            id="op-search"
-            name="operatorSearch"
-            type="search"
-            className="search-input"
-            aria-label={t.operators.searchLabel}
-            placeholder={t.operators.searchPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="filter-pills" role="group" aria-label={t.operators.colStatus}>
-            {(
-              [
-                ['all', t.operators.filterAll],
-                ['active', t.operators.filterActive],
-                ['suspended', t.operators.filterSuspended],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={`filter-pill${filter === key ? ' active' : ''}`}
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div tabIndex={0} role="region" aria-label={t.operators.title} className="table-wrapper table-embedded">
+        <div className="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>{t.operators.colName}</th>
-                <th>{t.operators.colEmail}</th>
-                <th>{t.operators.colPhone}</th>
-                <th>{t.operators.colStatus}</th>
-                <th className="col-actions">{t.operators.colActions}</th>
+                <th>Operator</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th className="col-actions" />
               </tr>
             </thead>
             <tbody>
-              {visibleOperators.length === 0 ? (
+              {operators.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="empty-cell">
-                    {operators.length === 0 ? t.operators.emptyAll : t.operators.emptyFiltered}
+                    No operators assigned to this station yet.
                   </td>
                 </tr>
               ) : (
-                visibleOperators.map((op) => (
+                operators.map((op) => (
                   <tr key={op.id}>
                     <td>
                       <div className="cell-primary">{op.name}</div>
@@ -237,23 +174,17 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
                         <div className="cell-subtext">{op.suspendedReason}</div>
                       )}
                     </td>
+                    <td className="mono nowrap">{op.phone}</td>
                     <td className="mono">{op.email}</td>
-                    <td className="mono">{op.phone}</td>
                     <td>
-                      <span className={`badge ${op.isActive ? 'badge-approved' : 'badge-flagged'}`}>
-                        {op.isActive ? t.operators.statusActive : t.operators.statusSuspended}
+                      <span className={`badge ${op.isActive ? 'badge-active' : 'badge-locked'}`}>
+                        {op.isActive ? 'Active' : 'Locked'}
                       </span>
                     </td>
-                    <td>
-                      <div className="action-group">
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${op.isActive ? 'btn-amber-outline' : 'btn-outline'}`}
-                          onClick={() => openStatusModal(op)}
-                        >
-                          {op.isActive ? t.operators.actionSuspend : t.operators.actionReactivate}
-                        </button>
-                      </div>
+                    <td className="col-actions">
+                      <button type="button" className="btn-link" onClick={() => setDetailTarget(op)}>
+                        View
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -261,118 +192,171 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* Add Operator Modal */}
+      {/* Add Station Operator Modal — exact Figma layout */}
       <dialog
         ref={addDialogRef}
         aria-labelledby="add-op-title"
         onCancel={(e) => {
           e.preventDefault();
-          closeAddModal();
+          setIsAddOpen(false);
         }}
-        onClick={(e) => handleBackdropClick(e, closeAddModal)}
+        onClick={(e) => handleBackdropClick(e, () => setIsAddOpen(false))}
       >
         <form onSubmit={handleAddSubmit} noValidate>
           <div className="dialog-header">
-            <div>
-              <h2 id="add-op-title" className="dialog-title">{t.operators.addModalTitle}</h2>
-              <p className="dialog-subtitle">{t.operators.addModalSubtitle}</p>
-            </div>
-            <button type="button" className="dialog-close" aria-label={t.operators.close} onClick={closeAddModal}>
+            <h2 id="add-op-title" className="dialog-title">Add station operator</h2>
+            <button type="button" className="dialog-close" aria-label="Close" onClick={() => setIsAddOpen(false)}>
               ×
             </button>
           </div>
-
           <div className="dialog-body">
             {errors.form && (
-              <div className="login-error" role="alert">
+              <div className="error-box" role="alert">
                 {errors.form}
               </div>
             )}
-
             <div className="form-group">
-              <label htmlFor="op-name">{t.operators.nameLabel}</label>
+              <label htmlFor="op-name">Full name</label>
               <input
                 id="op-name"
                 name="name"
                 type="text"
                 autoComplete="name"
-                placeholder={t.operators.namePlaceholder}
+                placeholder="Enter full name"
                 value={name}
                 aria-invalid={Boolean(errors.name)}
-                aria-describedby={errors.name ? 'op-name-err' : undefined}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                  if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
                 }}
               />
-              {errors.name && (
-                <p id="op-name-err" className="field-error" role="alert">
-                  {errors.name}
-                </p>
-              )}
+              {errors.name && <p className="field-error" role="alert">{errors.name}</p>}
             </div>
 
             <div className="form-group">
-              <label htmlFor="op-email">{t.operators.emailLabel}</label>
+              <label htmlFor="op-email">Email</label>
               <input
                 id="op-email"
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder={t.operators.emailPlaceholder}
+                placeholder="name@example.com"
                 value={email}
                 aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? 'op-email-err' : undefined}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                  if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
                 }}
               />
-              {errors.email && (
-                <p id="op-email-err" className="field-error" role="alert">
-                  {errors.email}
-                </p>
-              )}
+              {errors.email && <p className="field-error" role="alert">{errors.email}</p>}
             </div>
 
             <div className="form-group">
-              <label htmlFor="op-phone">{t.operators.phoneLabel}</label>
+              <label htmlFor="op-phone">Phone</label>
               <input
                 id="op-phone"
                 name="phone"
                 type="tel"
                 autoComplete="tel"
-                placeholder={t.operators.phonePlaceholder}
+                placeholder="+2519XXXXXXXX"
                 value={phone}
                 aria-invalid={Boolean(errors.phone)}
-                aria-describedby={errors.phone ? 'op-phone-err' : undefined}
                 onChange={(e) => {
                   setPhone(e.target.value);
-                  if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                  if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
                 }}
               />
-              {errors.phone && (
-                <p id="op-phone-err" className="field-error" role="alert">
-                  {errors.phone}
-                </p>
-              )}
+              {errors.phone && <p className="field-error" role="alert">{errors.phone}</p>}
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label htmlFor="op-lang">Preferred language</label>
+              <select
+                id="op-lang"
+                name="preferredLanguage"
+                value={preferredLang}
+                onChange={(e) => setPreferredLang(e.target.value)}
+              >
+                <option value="English">English</option>
+                <option value="Amharic">አማርኛ (Amharic)</option>
+                <option value="Afaan Oromo">Afaan Oromo</option>
+              </select>
             </div>
           </div>
-
           <div className="dialog-actions">
-            <button type="button" className="btn btn-outline" onClick={closeAddModal}>
-              {t.operators.cancel}
+            <button type="button" className="btn btn-outline" onClick={() => setIsAddOpen(false)}>
+              Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {t.operators.createBtn}
+              Create account
             </button>
           </div>
         </form>
       </dialog>
 
-      {/* Suspend / Reactivate Modal */}
+      {/* Operator Detail Drawer */}
+      <dialog
+        ref={detailDialogRef}
+        className="drawer-dialog"
+        aria-labelledby="op-detail-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          setDetailTarget(null);
+        }}
+        onClick={(e) => handleBackdropClick(e, () => setDetailTarget(null))}
+      >
+        {detailTarget && (
+          <div className="drawer-shell">
+            <div className="drawer-header">
+              <div>
+                <h2 id="op-detail-title" className="dialog-title">{detailTarget.name}</h2>
+                <div style={{ marginTop: 6 }}>
+                  <span className={`badge ${detailTarget.isActive ? 'badge-active' : 'badge-locked'}`}>
+                    {detailTarget.isActive ? 'Active' : 'Locked'}
+                  </span>
+                </div>
+              </div>
+              <button type="button" className="dialog-close" aria-label="Close" onClick={() => setDetailTarget(null)}>
+                ×
+              </button>
+            </div>
+            <div className="drawer-body">
+              <dl className="detail-list">
+                <div className="detail-row">
+                  <dt>Email</dt>
+                  <dd className="mono">{detailTarget.email}</dd>
+                </div>
+                <div className="detail-row">
+                  <dt>Phone</dt>
+                  <dd className="mono">{detailTarget.phone}</dd>
+                </div>
+                {detailTarget.suspendedReason && (
+                  <div className="detail-row">
+                    <dt>Suspension reason</dt>
+                    <dd>{detailTarget.suspendedReason}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+            <div className="drawer-footer">
+              <button
+                type="button"
+                className={`btn ${detailTarget.isActive ? 'btn-danger-solid' : 'btn-primary'}`}
+                onClick={() => openStatusModal(detailTarget)}
+              >
+                {detailTarget.isActive ? 'Suspend operator' : 'Reactivate operator'}
+              </button>
+              <button type="button" className="btn btn-outline" onClick={() => setDetailTarget(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
+
+      {/* Suspend / Reactivate Confirmation Modal — exact Figma danger style */}
       <dialog
         ref={statusDialogRef}
         aria-labelledby="status-op-title"
@@ -386,36 +370,32 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
           <form onSubmit={handleConfirmStatus}>
             <div className="dialog-header">
               <h2 id="status-op-title" className="dialog-title">
-                {statusTarget.isActive ? t.operators.suspendModalTitle : t.operators.reactivateModalTitle}
+                {statusTarget.isActive ? `Suspend ${statusTarget.name}?` : `Reactivate ${statusTarget.name}?`}
               </h2>
-              <button
-                type="button"
-                className="dialog-close"
-                aria-label={t.operators.close}
-                onClick={() => setStatusTarget(null)}
-              >
+              <button type="button" className="dialog-close" aria-label="Close" onClick={() => setStatusTarget(null)}>
                 ×
               </button>
             </div>
             <div className="dialog-body">
               {statusError && (
-                <div className="login-error" role="alert">
+                <div className="error-box" role="alert">
                   {statusError}
                 </div>
               )}
               <p className="dialog-text">
                 {statusTarget.isActive
-                  ? t.operators.suspendModalBody(statusTarget.name)
-                  : t.operators.reactivateModalBody(statusTarget.name)}
+                  ? 'They lose access to this station immediately. Past records and audit history are kept.'
+                  : 'Their operator access to this station will be restored immediately.'}
               </p>
               {statusTarget.isActive && (
                 <div className="form-group" style={{ marginTop: 14, marginBottom: 0 }}>
-                  <label htmlFor="op-suspend-reason">{t.operators.reasonLabel}</label>
-                  <textarea
+                  <label htmlFor="op-suspend-reason">Reason</label>
+                  <input
                     id="op-suspend-reason"
                     name="suspendReason"
-                    rows={3}
-                    placeholder={t.operators.reasonPlaceholder}
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Enter a reason"
                     value={suspendReason}
                     onChange={(e) => setSuspendReason(e.target.value)}
                   />
@@ -424,14 +404,14 @@ export function OperatorsPage({ operators, onAdd, onToggleStatus }: OperatorsPag
             </div>
             <div className="dialog-actions">
               <button type="button" className="btn btn-outline" onClick={() => setStatusTarget(null)}>
-                {t.operators.cancel}
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className={`btn ${statusTarget.isActive ? 'btn-amber' : 'btn-primary'}`}
+                className={`btn ${statusTarget.isActive ? 'btn-danger-solid' : 'btn-primary'}`}
               >
-                {statusTarget.isActive ? t.operators.confirmSuspend : t.operators.confirmReactivate}
+                {statusTarget.isActive ? 'Suspend operator' : 'Reactivate operator'}
               </button>
             </div>
           </form>
