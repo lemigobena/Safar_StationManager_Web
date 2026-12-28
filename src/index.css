@@ -1,8 +1,13 @@
 :root {
-  --figma-olive: #5F6B4E;
-  --figma-olive-hover: #4D573F;
-  --figma-olive-dark: #46503A;
-  --figma-olive-tint: #EFF1EA;
+  --safar-teal: #0f5c53;
+  --safar-teal-dark: #0a463f;
+  --safar-teal-hover: #147d70;
+  --safar-teal-tint: #ccf5e8;
+  --safar-teal-soft: #e6f7f2;
+  --figma-olive: var(--safar-teal);
+  --figma-olive-hover: var(--safar-teal-hover);
+  --figma-olive-dark: var(--safar-teal-dark);
+  --figma-olive-tint: var(--safar-teal-soft);
   --safar-bg: #F8FAFC;
   --safar-surface: #FFFFFF;
   --safar-ink: #0F172A;
