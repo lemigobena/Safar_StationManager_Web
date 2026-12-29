@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CorrectionDrawer } from '../components/CorrectionDrawer';
+import { useLanguage } from '../i18n/useLanguage';
 import type { CorrectionReasonCode, FlaggedDeparture } from '../types';
 
 interface ApprovalsPageProps {
@@ -13,6 +14,7 @@ interface ApprovalsPageProps {
 }
 
 export function ApprovalsPage({ flagged, onUpdateFlag }: ApprovalsPageProps) {
+  const { t } = useLanguage();
   const [drawerItemId, setDrawerItemId] = useState<string | null>(null);
   const [toast, setToast] = useState('');
 
@@ -31,41 +33,39 @@ export function ApprovalsPage({ flagged, onUpdateFlag }: ApprovalsPageProps) {
     note: string,
   ) => {
     await onUpdateFlag(id, outcome, reasonCode, note);
-    setToast('Correction saved to the audit trail');
+    setToast(t.approvals.toastSaved);
   };
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Flagged departures</h1>
+          <h1 className="page-title">{t.nav.approvals}</h1>
           <p className="page-subtitle">
-            {flagged.length === 0
-              ? 'Departures that left without approval'
-              : 'Record what happened. The original flag stays in the audit trail.'}
+            {flagged.length === 0 ? t.approvals.subtitleEmpty : t.approvals.subtitleHasFlags}
           </p>
         </div>
       </div>
 
       {flagged.length === 0 ? (
         <div className="state-card">
-          <div className="state-card-title">No flagged departures</div>
-          <div className="state-card-text">Every departure in this period was approved.</div>
+          <div className="state-card-title">{t.approvals.emptyTitle}</div>
+          <div className="state-card-text">{t.approvals.emptyText}</div>
         </div>
       ) : (
         <section className="card section-card">
           <div className="section-card-head">
-            <h2 className="section-title">Flags</h2>
+            <h2 className="section-title">{t.approvals.flagsTitle}</h2>
           </div>
           <div className="table-wrapper">
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Plate</th>
-                  <th>Route</th>
-                  <th>Driver</th>
-                  <th>Status</th>
+                  <th>{t.approvals.colDate}</th>
+                  <th>{t.approvals.colPlate}</th>
+                  <th>{t.approvals.colRoute}</th>
+                  <th>{t.approvals.colDriver}</th>
+                  <th>{t.approvals.colStatus}</th>
                   <th className="col-actions" />
                 </tr>
               </thead>
@@ -81,10 +81,10 @@ export function ApprovalsPage({ flagged, onUpdateFlag }: ApprovalsPageProps) {
                         : 'badge-flagged';
                   const badgeLabel =
                     status === 'escalated'
-                      ? 'Escalated'
+                      ? t.tripStatus.escalated
                       : status === 'resolved'
-                        ? 'Corrected'
-                        : 'Flagged';
+                        ? t.tripStatus.corrected
+                        : t.tripStatus.flagged;
                   return (
                     <tr key={f.id}>
                       <td className="tabular nowrap">{f.departedAt}</td>
@@ -100,7 +100,7 @@ export function ApprovalsPage({ flagged, onUpdateFlag }: ApprovalsPageProps) {
                           className="btn-link"
                           onClick={() => setDrawerItemId(f.id)}
                         >
-                          {isOpen ? 'Manage' : 'View'}
+                          {isOpen ? t.approvals.actionManage : t.approvals.actionView}
                         </button>
                       </td>
                     </tr>

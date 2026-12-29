@@ -14,6 +14,7 @@ export interface OperatorAccount {
   name: string;
   email: string;
   phone: string;
+  preferredLanguage?: Language;
   isActive: boolean;
   suspendedReason?: string;
 }
@@ -70,12 +71,15 @@ export interface AuditLogEntry {
 export interface StationDriver {
   id: string;
   name: string;
+  phone?: string;
   nationalId: string;
   licenseNo: string;
   licenseExpiry?: string;
+  routePermitExpiry?: string;
   plateNo: string;
   seatCapacity?: number;
   status?: string;
+  suspendedReason?: string;
 }
 
 export type CapabilityStatus = 'passed' | 'pending' | 'suspended';
@@ -99,4 +103,17 @@ export interface DailyStationReport {
   revenueEtb: number;
   flagged: number;
   onTimeRatePct: number;
+}
+
+export interface RouteTariff {
+  id: string;
+  stationId: string;
+  origin: string;
+  destination: string;
+  routeName: string;
+  stops: number;
+  officialFareEtb: number;
+  isActive: boolean;
+  lastUpdatedAt: string;
+  updatedByName: string;
 }

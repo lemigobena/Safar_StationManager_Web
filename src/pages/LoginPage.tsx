@@ -33,10 +33,10 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     const nextEmailError = !trimmed
       ? t.login.errorInvalidEmail
       : !(EMAIL_RE.test(trimmed) || PHONE_RE.test(compact))
-        ? 'Enter a valid email or Ethiopian phone number.'
+        ? t.login.errorInvalidIdentifier
         : null;
     const nextPasswordError = !password
-      ? 'Password is required.'
+      ? t.login.errorPasswordRequired
       : password.length < 6
         ? t.login.errorShortPassword
         : null;
@@ -58,7 +58,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     try {
       await onLogin(trimmed, password, true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed.');
+      setError(err instanceof Error ? err.message : t.login.errorFailed);
     } finally {
       setSubmitting(false);
     }
@@ -78,13 +78,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         </div>
         <div className="sf-hero-copy">
           <h2 className="sf-hero-headline">
-            Every scheduled departure,
+            {t.login.heroLine1}
             <br />
-            <span className="sf-hero-headline-accent">dispatched right on time.</span>
+            <span className="sf-hero-headline-accent">{t.login.heroLine2}</span>
           </h2>
           <p className="sf-hero-sub">
-            Manage drivers, inspect registered vehicles, oversee station operators, and
-            handle daily schedules and audits with complete local visibility.
+            {t.login.heroSub}
           </p>
         </div>
       </header>
@@ -118,14 +117,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               />
             </div>
 
-            <h1 className="sf-login-card-title">{lang === 'EN' ? 'Welcome Back' : t.login.submit}</h1>
-            <p className="sf-login-card-subtitle">
-              {lang === 'EN' ? 'Sign in to Safar Station Manager' : 'Ministry of Logistics'}
-            </p>
+            <h1 className="sf-login-card-title">{t.login.welcomeBack}</h1>
+            <p className="sf-login-card-subtitle">{t.login.welcomeSubtitle}</p>
 
             <div className="sf-login-field">
               <label htmlFor="sm-email" className="sf-login-label-sr">
-                {lang === 'EN' ? 'Email or phone' : t.login.emailLabel}
+                {t.login.emailOrPhoneLabel}
               </label>
               <div className="sf-login-input-wrap">
                 <span className="sf-login-input-icon" aria-hidden="true">
@@ -141,7 +138,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   className="sf-login-input"
                   type="email"
                   autoComplete="email"
-                  placeholder={lang === 'EN' ? 'Email address or phone' : t.login.emailLabel}
+                  placeholder={t.login.emailOrPhoneLabel}
                   aria-invalid={Boolean(emailError || error)}
                   aria-describedby={emailError ? 'sm-email-error' : undefined}
                   value={email}
@@ -177,7 +174,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   className="sf-login-input has-toggle"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder={lang === 'EN' ? 'Password' : t.login.passwordLabel}
+                  placeholder={t.login.passwordLabel}
                   aria-invalid={Boolean(passwordError || error)}
                   aria-describedby={passwordError ? 'sm-pass-error' : undefined}
                   value={password}
@@ -225,7 +222,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   <path d="m13 6 6 6-6 6" />
                 </svg>
               )}
-              <span>{submitting ? 'Signing in…' : lang === 'EN' ? 'Sign In' : t.login.submit}</span>
+              <span>{submitting ? '…' : t.login.submit}</span>
             </button>
           </form>
         </main>

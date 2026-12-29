@@ -1,8 +1,9 @@
 import type {
   AuditLogEntry,
   CapabilityStatus,
+  Language,
   OperatorAccount,
-  StationDriver,
+  RouteTariff,
   StationTrip,
   StationVehicle,
 } from '../types';
@@ -42,19 +43,9 @@ interface BackendOperator {
   name: string;
   email: string;
   phone: string;
+  preferredLanguage?: Language;
   isActive: boolean;
   suspendedReason?: string;
-}
-
-interface BackendDriver {
-  id: string;
-  name: string;
-  nationalId: string;
-  licenseNo: string;
-  licenseExpiry?: string;
-  plateNo: string;
-  seatCapacity?: number;
-  status?: string;
 }
 
 interface BackendTrip {
@@ -82,6 +73,7 @@ export async function fetchOperators(): Promise<OperatorAccount[]> {
     name: op.name,
     email: op.email,
     phone: op.phone,
+    preferredLanguage: op.preferredLanguage ?? 'EN',
     isActive: op.isActive,
     ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
   }));
@@ -91,16 +83,25 @@ export async function createOperator(input: {
   name: string;
   email: string;
   phone: string;
+  preferredLanguage?: Language;
+  password?: string;
 }): Promise<OperatorAccount> {
   const op = await apiRequest<BackendOperator>('/api/station-managers/operators', {
     method: 'POST',
-    body: input,
+    body: {
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      ...(input.preferredLanguage ? { preferredLanguage: input.preferredLanguage } : {}),
+      ...(input.password ? { password: input.password } : {}),
+    },
   });
   return {
     id: op.id,
     name: op.name,
     email: op.email,
     phone: op.phone,
+    preferredLanguage: op.preferredLanguage ?? 'EN',
     isActive: op.isActive,
     ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
   };
@@ -108,7 +109,13 @@ export async function createOperator(input: {
 
 export async function updateOperator(
   id: string,
-  input: { isActive?: boolean; suspendedReason?: string },
+  input: {
+    name?: string;
+    phone?: string;
+    preferredLanguage?: Language;
+    isActive?: boolean;
+    suspendedReason?: string;
+  },
 ): Promise<OperatorAccount> {
   const op = await apiRequest<BackendOperator>(`/api/station-managers/operators/${encodeURIComponent(id)}`, {
     method: 'PATCH',
@@ -119,23 +126,27 @@ export async function updateOperator(
     name: op.name,
     email: op.email,
     phone: op.phone,
+    preferredLanguage: op.preferredLanguage ?? 'EN',
     isActive: op.isActive,
     ...(op.suspendedReason ? { suspendedReason: op.suspendedReason } : {}),
   };
 }
 
-export async function fetchDrivers(): Promise<StationDriver[]> {
-  const res = await apiRequest<{ items: BackendDriver[]; total: number }>('/api/drivers');
-  return res.items.map((d) => ({
-    id: d.id,
-    name: d.name,
-    nationalId: d.nationalId,
-    licenseNo: d.licenseNo,
-    plateNo: d.plateNo,
-    ...(d.licenseExpiry ? { licenseExpiry: d.licenseExpiry } : {}),
-    ...(d.seatCapacity !== undefined ? { seatCapacity: d.seatCapacity } : {}),
-    ...(d.status ? { status: d.status } : {}),
-  }));
+export async function resetOperatorPassword(id: string, newPassword: string): Promise<void> {
+  await apiRequest<{ id: string; resetAt: string }>(
+    `/api/station-managers/operators/${encodeURIComponent(id)}/reset-password`,
+    {
+      method: 'POST',
+      body: { newPassword },
+    },
+  );
+}
+
+export async function removeOperator(id: string): Promise<void> {
+  await apiRequest<{ id: string; removed: true }>(
+    `/api/station-managers/operators/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export async function fetchTrips(stationId: string): Promise<StationTrip[]> {
@@ -175,4 +186,56 @@ export async function updateVehicleCapability(
 export async function fetchAuditLogs(): Promise<AuditLogEntry[]> {
   const res = await apiRequest<{ items: AuditLogEntry[]; total: number }>('/api/station-managers/audit-logs');
   return res.items;
+}
+
+export async function fetchTariffs(): Promise<RouteTariff[]> {
+  const res = await apiRequest<{ items: RouteTariff[]; total: number }>('/api/station-managers/tariffs');
+  return res.items;
+}
+
+export async function createTariff(input: {
+  destination: string;
+  stops: number;
+  officialFareEtb: number;
+  reason?: string;
+}): Promise<RouteTariff> {
+  return apiRequest<RouteTariff>('/api/station-managers/tariffs', {
+    method: 'POST',
+    body: {
+      destination: input.destination,
+      stops: input.stops,
+      officialFareEtb: input.officialFareEtb,
+      ...(input.reason ? { reason: input.reason } : {}),
+    },
+  });
+}
+
+export async function updateTariff(
+  routeId: string,
+  input: {
+    officialFareEtb?: number;
+    stops?: number;
+    isActive?: boolean;
+    reason?: string;
+  },
+): Promise<RouteTariff> {
+  return apiRequest<RouteTariff>(`/api/station-managers/tariffs/${encodeURIComponent(routeId)}`, {
+    method: 'PATCH',
+    body: {
+      ...(input.officialFareEtb !== undefined ? { officialFareEtb: input.officialFareEtb } : {}),
+      ...(input.stops !== undefined ? { stops: input.stops } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      ...(input.reason ? { reason: input.reason } : {}),
+    },
+  });
+}
+
+export async function changeManagerPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiRequest<{ id: string; updatedAt: string }>('/api/station-managers/change-password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  });
 }

@@ -63,7 +63,11 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
   const isOpen = status === 'open';
 
   const statusLabel =
-    status === 'escalated' ? 'Escalated' : status === 'resolved' ? 'Corrected' : 'Flagged';
+    status === 'escalated'
+      ? t.tripStatus.escalated
+      : status === 'resolved'
+        ? t.tripStatus.corrected
+        : t.tripStatus.flagged;
 
   const submitOutcome = async (outcome: 'resolved' | 'escalated') => {
     if (!item) return;
@@ -71,14 +75,14 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
     let valid = true;
 
     if (!reasonCode) {
-      setReasonError('Select a cause before saving.');
+      setReasonError(t.drawer.errorReasonRequired);
       valid = false;
     } else {
       setReasonError('');
     }
 
     if (cleanNote.length < MIN_NOTE_LEN) {
-      setNoteError(`Enter at least ${MIN_NOTE_LEN} characters explaining what happened.`);
+      setNoteError(t.drawer.errorNoteMin(MIN_NOTE_LEN));
       valid = false;
     } else {
       setNoteError('');
@@ -91,7 +95,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
       await onSubmit(item.id, outcome, reasonCode, cleanNote);
       onClose();
     } catch (err) {
-      setNoteError(err instanceof Error ? err.message : 'Failed to save correction.');
+      setNoteError(err instanceof Error ? err.message : t.drawer.errorSaveFailed);
     } finally {
       setSubmitting(false);
     }
@@ -114,7 +118,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
             <h2 id="drawer-trip-title" className="dialog-title">
               {item.plateNo} · {statusLabel}
             </h2>
-            <button type="button" className="dialog-close" aria-label="Close" onClick={onClose}>
+            <button type="button" className="dialog-close" aria-label={t.drawer.close} onClick={onClose}>
               ×
             </button>
           </div>
@@ -122,24 +126,24 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
           <div className="drawer-body">
             <dl className="detail-list">
               <div className="detail-row">
-                <dt>Route</dt>
+                <dt>{t.drawer.routeLabel}</dt>
                 <dd>{item.route}</dd>
               </div>
               <div className="detail-row">
-                <dt>Departed</dt>
+                <dt>{t.drawer.departedLabel}</dt>
                 <dd className="tabular">{item.departedAt}</dd>
               </div>
               <div className="detail-row">
-                <dt>Driver</dt>
+                <dt>{t.drawer.driverLabel}</dt>
                 <dd>{item.driverName}</dd>
               </div>
               <div className="detail-row">
-                <dt>Approval code</dt>
-                <dd className="mono">None issued</dd>
+                <dt>{t.drawer.approvalCodeLabel}</dt>
+                <dd className="mono">{t.drawer.approvalNone}</dd>
               </div>
               {item.flagReason && (
                 <div className="detail-row">
-                  <dt>Flag reason</dt>
+                  <dt>{t.drawer.flagReasonLabel}</dt>
                   <dd>{item.flagReason}</dd>
                 </div>
               )}
@@ -148,7 +152,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
             {isOpen ? (
               <div>
                 <div className="form-group">
-                  <label htmlFor="drawer-reason">What happened</label>
+                  <label htmlFor="drawer-reason">{t.drawer.reasonLabel}</label>
                   <select
                     id="drawer-reason"
                     name="reasonCode"
@@ -159,7 +163,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
                       if (reasonError) setReasonError('');
                     }}
                   >
-                    <option value="">Select a cause</option>
+                    <option value="">{t.drawer.reasonPlaceholder}</option>
                     {REASON_CODES.map((code) => (
                       <option key={code} value={code}>
                         {t.drawer.reasons[code]}
@@ -171,9 +175,9 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <div className="label-row">
-                    <label htmlFor="drawer-note">Correction note</label>
+                    <label htmlFor="drawer-note">{t.drawer.noteLabel}</label>
                     <span className={`char-hint${note.trim().length >= MIN_NOTE_LEN ? ' ok' : ''}`}>
-                      {note.trim().length}/{MIN_NOTE_LEN} min
+                      {t.drawer.charCount(note.trim().length, MIN_NOTE_LEN)}
                     </span>
                   </div>
                   <textarea
@@ -181,7 +185,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
                     name="correctionNote"
                     rows={4}
                     autoComplete="off"
-                    placeholder="Required"
+                    placeholder={t.drawer.notePlaceholder}
                     value={note}
                     aria-invalid={Boolean(noteError)}
                     onChange={(e) => {
@@ -196,19 +200,18 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className={`audit-status-box ${status === 'escalated' ? 'escalated' : 'resolved'}`}>
                   <div className="audit-status-title">
-                    {status === 'escalated' ? 'Escalated to Regional Manager' : 'Correction saved'}
+                    {status === 'escalated' ? t.drawer.auditEscalatedTitle : t.drawer.auditResolvedTitle}
                   </div>
                   {item.reviewedBy && (
                     <div className="audit-status-meta">
-                      Recorded by {item.reviewedBy}
-                      {item.reviewedAt ? ` · ${formatAuditTime(item.reviewedAt)}` : ''}
+                      {t.drawer.auditMeta(item.reviewedBy, item.reviewedAt ? formatAuditTime(item.reviewedAt) : '')}
                     </div>
                   )}
                 </div>
 
                 {item.reasonCode && (
                   <div className="detail-row">
-                    <dt style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>What happened</dt>
+                    <dt style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>{t.drawer.reasonLabel}</dt>
                     <dd style={{ fontSize: '0.88rem', fontWeight: 600, marginTop: 2 }}>
                       {t.drawer.reasons[item.reasonCode]}
                     </dd>
@@ -217,7 +220,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
 
                 <div>
                   <div style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>
-                    Correction note
+                    {t.drawer.noteLabel}
                   </div>
                   <div className="audit-note-box">{item.correctionNote}</div>
                 </div>
@@ -229,7 +232,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
             {isOpen ? (
               <>
                 <button type="button" className="btn btn-outline" onClick={onClose}>
-                  Cancel
+                  {t.drawer.cancel}
                 </button>
                 <button
                   type="button"
@@ -237,7 +240,7 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
                   disabled={submitting}
                   onClick={() => submitOutcome('escalated')}
                 >
-                  Escalate
+                  {t.drawer.btnEscalateShort}
                 </button>
                 <button
                   type="button"
@@ -245,12 +248,12 @@ export function CorrectionDrawer({ item, onClose, onSubmit }: CorrectionDrawerPr
                   disabled={submitting}
                   onClick={() => submitOutcome('resolved')}
                 >
-                  Save correction
+                  {t.drawer.btnSaveCorrection}
                 </button>
               </>
             ) : (
               <button type="button" className="btn btn-primary" onClick={onClose}>
-                Close
+                {t.drawer.close}
               </button>
             )}
           </div>

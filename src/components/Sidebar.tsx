@@ -5,8 +5,11 @@ interface SidebarProps {
   station: string;
   managerName: string;
   openFlagsCount?: number;
+  onOpenProfile: () => void;
   onLogout: () => void;
 }
+
+type NavIconKind = 'dash' | 'ops' | 'drivers' | 'users' | 'tariffs' | 'departures' | 'approvals' | 'reports' | 'audit';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -15,7 +18,7 @@ function getInitials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
-function NavIcon({ kind }: { kind: 'dash' | 'ops' | 'drivers' | 'departures' | 'approvals' | 'reports' | 'audit' }) {
+function NavIcon({ kind }: { kind: NavIconKind }) {
   const props = {
     width: 18,
     height: 18,
@@ -57,6 +60,23 @@ function NavIcon({ kind }: { kind: 'dash' | 'ops' | 'drivers' | 'departures' | '
       </svg>
     );
   }
+  if (kind === 'users') {
+    return (
+      <svg {...props}>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="8.5" cy="7" r="4" />
+        <path d="M20 8v6M23 11h-6" />
+      </svg>
+    );
+  }
+  if (kind === 'tariffs') {
+    return (
+      <svg {...props}>
+        <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
+        <circle cx="7" cy="7" r="1.5" />
+      </svg>
+    );
+  }
   if (kind === 'departures') {
     return (
       <svg {...props}>
@@ -89,17 +109,24 @@ function NavIcon({ kind }: { kind: 'dash' | 'ops' | 'drivers' | 'departures' | '
   );
 }
 
-export function Sidebar({ station, managerName, openFlagsCount = 0, onLogout }: SidebarProps) {
+export function Sidebar({
+  station,
+  managerName,
+  openFlagsCount = 0,
+  onOpenProfile,
+  onLogout,
+}: SidebarProps) {
   const { t } = useLanguage();
 
-  const navItems: Array<{ to: string; label: string; icon: 'dash' | 'ops' | 'drivers' | 'departures' | 'approvals' | 'reports' | 'audit'; badge?: number }> = [
+  const navItems: Array<{ to: string; label: string; icon: NavIconKind; badge?: number }> = [
     { to: '/', label: t.nav.dashboard, icon: 'dash' },
-    { to: '/operators', label: 'Operators', icon: 'ops' },
-    { to: '/drivers', label: t.nav.drivers, icon: 'drivers' },
-    { to: '/departures', label: 'Departures', icon: 'departures' },
+    { to: '/operators', label: t.nav.operators, icon: 'ops' },
+    { to: '/vehicles', label: t.nav.vehicles, icon: 'drivers' },
+    { to: '/tariffs', label: t.nav.tariffs, icon: 'tariffs' },
+    { to: '/departures', label: t.nav.departures, icon: 'departures' },
     { to: '/approvals', label: t.nav.approvals, icon: 'approvals', badge: openFlagsCount },
-    { to: '/reports', label: 'Reports', icon: 'reports' },
-    { to: '/audit', label: 'Audit trail', icon: 'audit' },
+    { to: '/reports', label: t.nav.reports, icon: 'reports' },
+    { to: '/audit', label: t.nav.audit, icon: 'audit' },
   ];
 
   const shortStation = station.replace(/^Addis Ababa\s*—\s*/i, '').replace(/\s*Terminal$/i, '');
@@ -138,13 +165,19 @@ export function Sidebar({ station, managerName, openFlagsCount = 0, onLogout }: 
       </nav>
 
       <div className="sf-sb-footer">
-        <div className="sf-sb-account">
+        <button
+          type="button"
+          className="sf-sb-account"
+          onClick={onOpenProfile}
+          title={t.profile.title}
+          style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}
+        >
           <span className="sf-sb-avatar">{getInitials(managerName)}</span>
           <span className="sf-sb-account-meta">
             <span className="sf-sb-account-name">{managerName}</span>
             <span className="sf-sb-account-role">{shortStation || t.roleLabel}</span>
           </span>
-        </div>
+        </button>
 
         <button type="button" className="sf-sb-signout" onClick={onLogout}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
